@@ -41,6 +41,10 @@ def get_import_service(request: Request, session: Session = Depends(get_session)
     )
 
 
+def get_charges_config(request: Request):
+    return request.app.state.charges_config
+
+
 def get_market_data(request: Request) -> MarketDataProvider:
     return request.app.state.market_data
 

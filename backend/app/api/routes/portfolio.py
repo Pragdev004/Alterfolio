@@ -3,10 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_current_user_id, get_ledger, get_summary_service
+from app.api.charges_presenter import present_charges
+from app.api.deps import get_charges_config, get_current_user_id, get_ledger, get_summary_service
+from app.schemas.charges import ChargesOut
+from app.services.charges import estimate_charges
 from app.schemas.summary import QuoteOut, SummaryHoldingOut, SummaryOut
 from app.schemas.trade import HoldingOut, ListingOut
-from app.services.errors import HistoricalValuationUnsupportedError
+from app.services.errors import HistoricalValuationUnsupportedError, InvalidTradeError
 from app.services.ledger import LedgerService
 from app.services.portfolio_summary import PortfolioSummaryService, QuoteStatus, ValuedHolding
 
@@ -58,6 +61,21 @@ def _summary_holding(v: ValuedHolding) -> SummaryHoldingOut:
         market_value=v.market_value,
         unrealized_pnl=v.unrealized_pnl,
     )
+
+
+@router.get("/charges", response_model=ChargesOut)
+def charges(
+    as_of: datetime | None = None,
+    user_id: UUID = Depends(get_current_user_id),
+    ledger: LedgerService = Depends(get_ledger),
+    config=Depends(get_charges_config),
+):
+    """Gross versus net-of-charges cost and realized P&L, with estimated statutory charges on trades that came without fees.
+    Point-in-time: `as_of` (timezone-aware) keeps only trades at or before it."""
+    if as_of is not None and (as_of.tzinfo is None or as_of.utcoffset() is None):
+        raise InvalidTradeError("as_of must be timezone-aware")
+    report = estimate_charges(ledger.entries(user_id=user_id), config, as_of=as_of, corporate_actions=ledger.corporate_actions)
+    return present_charges(report)
 
 
 @router.get("/summary", response_model=SummaryOut)

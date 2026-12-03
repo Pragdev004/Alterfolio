@@ -256,6 +256,10 @@ class LedgerService:
         # Tolerant read (Feature 016): an imported sell with no buy yet is kept and flagged, never a failed read.
         return fold_holdings(entries, as_of=as_of, corporate_actions=self.corporate_actions, strict=False)
 
+    def entries(self, *, user_id: UUID) -> list[LedgerEntry]:
+        """The user's effective trades as fold inputs (user-scoped), for read-only derived views such as charges."""
+        return [_to_entry(t) for t in self._repo.list_effective(user_id=user_id)]
+
     def effective_trade_count(self, *, user_id: UUID) -> int:
         """Effective trades: EXECUTED rows that are not superseded (the set holdings are folded from)."""
         return len(self._repo.list_effective(user_id=user_id))

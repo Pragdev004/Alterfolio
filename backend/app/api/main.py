@@ -13,6 +13,7 @@ from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
 from app.providers.market.yahoo import YahooProvider
 from app.services.analysis_toml import load_ledger_actions
+from app.services.charges_config import load_charges_config
 from app.services.portfolio_analysis import AnalysisConfig
 from app.services.analysis_read import AnalysisCache
 from app.services.errors import AnalysisTripNotFoundError, LedgerBusyError, LedgerError, TradeNotFoundError
@@ -47,6 +48,7 @@ def create_app(
     retriever=None,
     analyst_llm=None,
     corporate_actions: tuple | None = None,
+    charges_config=None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -59,6 +61,8 @@ def create_app(
         seed_user = True
         if corporate_actions is None:  # a real server run reads the owner-reviewed file; injected sessions (tests) get none
             corporate_actions = load_ledger_actions(Path(settings.ledger_corporate_actions_path))
+        if charges_config is None:
+            charges_config = load_charges_config(Path(settings.statutory_charges_path))
     else:
         seed_user = False
 
@@ -79,6 +83,7 @@ def create_app(
     app.state.history_provider = history_provider or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.analysis_config = analysis_config or AnalysisConfig()
     app.state.corporate_actions = tuple(corporate_actions or ())
+    app.state.charges_config = charges_config  # None: no rates, so the charges view answers UNAVAILABLE
     app.state.analysis_cache = AnalysisCache()  # in process, no TTL; keyed by the ledger version (Feature 013a)
     app.state.retriever = retriever  # None: no document retrieval wired (the analyst then cites no passages)
     app.state.analyst_llm = analyst_llm  # None: AI_PROVIDER decides (default none, offline)
