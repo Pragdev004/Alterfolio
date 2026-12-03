@@ -1,0 +1,44 @@
+# Alterfolio V2, self-hosted. One local user and NO login: keep it on your own machine or behind your own access control.
+# Start:  cp .env.example .env  (set POSTGRES_PASSWORD), then  docker compose up --build
+# With a local model:  docker compose --profile ollama up --build
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: alterfolio
+      POSTGRES_USER: alterfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./deploy/init-pgvector.sql:/docker-entrypoint-initdb.d/00-vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alterfolio -d alterfolio"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ALTERFOLIO_DATABASE_URL: postgresql+psycopg://alterfolio:${POSTGRES_PASSWORD}@db:5432/alterfolio
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_OLLAMA_URL: ${AI_OLLAMA_URL:-http://ollama:11434}
+    expose: ["8000"]
+
+  web:
+    build: ./frontend
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"  # loopback only by default
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    expose: ["11434"]
+
+volumes:
+  dbdata:
+  ollama:
