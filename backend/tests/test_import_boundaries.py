@@ -8,6 +8,9 @@ STDLIB = set(sys.stdlib_module_names)
 # The only files that may import httpx (Feature 003 Yahoo adapter; Feature 009 Ollama embedding adapter).
 HTTPX_FILES = frozenset({("providers", "market", "yahoo.py"), ("providers", "embedding", "ollama.py"),
                          ("analyst", "llm_openai.py")})  # Feature 010: OpenAI-compatible analyst LLM adapter
+# Feature 020: third-party libraries a provider adapter may import (nothing else; see test_ingest_boundaries.py for the owner list).
+ADAPTER_LIBRARIES = {("providers", "cas", "casparser_adapter.py"): {"casparser", "casparser_isin"},
+                     ("providers", "fundamentals", "yfinance_adapter.py"): {"yfinance", "pandas"}}
 # Feature 009: the only files exempt from the float scan (embedding vectors and cosine scores). They may never reach money
 # code; see `test_retrieval_float_files_cannot_reach_money_code`.
 RETRIEVAL_FLOAT_FILES = frozenset({
@@ -145,11 +148,14 @@ def test_provider_code_is_isolated_behind_the_market_port():
                 if rel[0] == "services":
                     # the provider-neutral ports (quotes: 003, daily bars: 004, embeddings: 009); never an adapter
                     assert name in ("app.providers.market.port", "app.providers.market.history_port",
-                                    "app.providers.embedding.port"), (
+                                    "app.providers.embedding.port", "app.providers.cas.port",
+                                    "app.providers.fundamentals.port"), (  # Feature 020 ports
                         f"{path.name} imports {name}")
     for path in _files("providers"):
         for name in _imports(path):
-            assert _top(name) in STDLIB | {"httpx", "app"}, f"{path.name} imports {name}"
+            # Feature 020: each ingestion adapter may import its own library (the owner list is enforced in test_ingest_boundaries.py)
+            allowed = STDLIB | {"httpx", "app"} | ADAPTER_LIBRARIES.get(path.relative_to(APP).parts, set())
+            assert _top(name) in allowed, f"{path.name} imports {name}"
 
 
 def test_portfolio_summary_logic_is_framework_free():

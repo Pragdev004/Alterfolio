@@ -141,3 +141,11 @@ class AsOfNotSealedError(LedgerError):
     def __init__(self, as_of):
         self.as_of = as_of
         super().__init__(f"as_of {as_of} must be before today's exchange-local date")
+
+
+class CasImportError(LedgerError):
+    """A CAS statement could not be imported. `code` comes from the parser port; the message is fixed text (never the password)."""
+
+    def __init__(self, code: str, message: str):
+        self.code = code
+        super().__init__(message)

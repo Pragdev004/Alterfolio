@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from app.providers.market.port import MarketDataProvider
 from app.services.analysis_read import AnalysisReadService
+from app.services.cas_import import CasImportService
 from app.services.ledger import LedgerService
 from app.services.portfolio_analysis import PortfolioAnalysisService
 from app.services.portfolio_summary import PortfolioSummaryService
@@ -44,6 +45,11 @@ def get_import_service(request: Request, session: Session = Depends(get_session)
 
 def get_source_service(request: Request, session: Session = Depends(get_session)) -> SourceService:
     return SourceService.for_session(session, clock=request.app.state.clock, id_factory=request.app.state.id_factory)
+
+
+def get_cas_service(request: Request, session: Session = Depends(get_session)) -> CasImportService:
+    return CasImportService.for_session(session, request.app.state.cas_parser, clock=request.app.state.clock,
+                                        id_factory=request.app.state.id_factory)
 
 
 def get_charges_config(request: Request):

@@ -15,6 +15,7 @@ from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
 from app.providers.market.yahoo import YahooProvider
+from app.providers.cas.casparser_adapter import CasparserAdapter
 from app.services.analysis_config_builder import ConfigProvider, load_reference
 from app.services.analysis_toml import load_ledger_actions
 from app.services.charges_config import load_charges_config
@@ -54,6 +55,7 @@ def create_app(
     corporate_actions: tuple | None = None,
     charges_config=None,
     analysis_config_provider=None,
+    cas_parser=None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -89,6 +91,7 @@ def create_app(
     app.state.market_data = market_data or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.history_provider = history_provider or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.analysis_config = analysis_config or AnalysisConfig()
+    app.state.cas_parser = cas_parser or CasparserAdapter()  # the only place the concrete CAS adapter is chosen (library loads on use)
     app.state.analysis_config_provider = analysis_config_provider  # per-user config from files; None: the static config above
     app.state.corporate_actions = tuple(corporate_actions or ())
     app.state.charges_config = charges_config  # None: no rates, so the charges view answers UNAVAILABLE
