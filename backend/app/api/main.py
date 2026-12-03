@@ -7,7 +7,9 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.routes import analysis, analyst, audit, copilot, health, imports, overview, portfolio, sources, trades
+from app.api.routes import ai_settings, analysis, analyst, audit, copilot, health, imports, overview, portfolio, sources, trades
+from app.analyst.llm_openai import list_ollama_models
+from app.analyst.runtime_settings import RuntimeAISettings
 from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
@@ -86,6 +88,8 @@ def create_app(
     app.state.charges_config = charges_config  # None: no rates, so the charges view answers UNAVAILABLE
     app.state.analysis_cache = AnalysisCache()  # in process, no TTL; keyed by the ledger version (Feature 013a)
     app.state.retriever = retriever  # None: no document retrieval wired (the analyst then cites no passages)
+    app.state.runtime_ai = RuntimeAISettings()  # the in-app model picker: process memory only, keys never persisted (Feature 019)
+    app.state.ollama_probe = lambda url: list_ollama_models(url)
     app.state.analyst_llm = analyst_llm  # None: AI_PROVIDER decides (default none, offline)
     app.add_exception_handler(LedgerError, _ledger_error)
     app.include_router(health.router)
@@ -96,6 +100,7 @@ def create_app(
     app.include_router(overview.router)
     app.include_router(audit.router)
     app.include_router(copilot.router)
+    app.include_router(ai_settings.router)
     app.include_router(analyst.router)
     app.include_router(analysis.router)
     return app

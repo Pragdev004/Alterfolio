@@ -1,4 +1,3 @@
-import os
 from datetime import date
 from uuid import UUID
 
@@ -6,9 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.analyst.llm import TemplateLLM
-from app.analyst.service import ask, llm_from_provider
+from app.analyst.service import ask
 from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
 from app.api.display import render_fact
+from app.api.llm_wiring import build_llm
 from app.api.copilot_tools import auditor_caveats, digital_auditor_tool, fundamental_researcher_tool, researcher_caveats
 from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
 from app.services.ledger import LedgerService
@@ -46,12 +46,7 @@ def ask_route(
     researcher = fundamental_researcher_tool(ledger=ledger, question=body.question)
     tools = {**tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config),
              "fundamental_researcher": researcher}
-    provider = os.environ.get("AI_PROVIDER", "none")
-    # The offline template renders facts through the display formatter, so its text matches the analysis API (whole percents, INR).
-    try:
-        llm = request.app.state.analyst_llm or (TemplateLLM(render=render_fact) if provider == "none" else llm_from_provider(provider))
-    except ValueError as exc:  # unknown provider or missing AI_BASE_URL/AI_MODEL: explicit, never a 500
-        raise HTTPException(status_code=503, detail={"code": "ai_provider_not_configured", "message": str(exc)}) from exc
+    llm = build_llm(request)  # injected test LLM, the in-app selection (consent and key gated), else the environment default
     answer = ask(user_id, body.question, body.as_of, llm=llm, tools=tools, retriever=request.app.state.retriever, render=render_fact)
     # `answer_source` tells the reader whether the words came from the offline template or from a language model.
     intents = answer.provenance.get("intents", [])

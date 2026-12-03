@@ -55,3 +55,23 @@ class OpenAICompatibleLLM:
             return Draft(str(parsed["text"]), claims)
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
             raise AnalystLLMError(f"{type(exc).__name__}: {exc}") from exc
+
+
+def list_ollama_models(base_url: str, *, client: "httpx.Client | None" = None, timeout_seconds: int = 2) -> list[str] | None:
+    """Model names an Ollama server reports at `GET /api/tags`, or None when it is not reachable or answers oddly. Never raises:
+    detection is a convenience, and "not found" is an ordinary answer."""
+    try:
+        own = client or httpx.Client(timeout=timeout_seconds)
+        try:
+            response = own.get(base_url.rstrip("/") + "/api/tags")
+            response.raise_for_status()
+            models = response.json().get("models", [])
+            if not isinstance(models, list):
+                return None  # a 200 that is not a model list is "cannot tell", not "no models"
+            names = [str(m["name"]) for m in models if isinstance(m, dict) and m.get("name")]
+        finally:
+            if client is None:
+                own.close()
+        return sorted(dict.fromkeys(names))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        return None
