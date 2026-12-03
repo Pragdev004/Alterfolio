@@ -41,9 +41,28 @@ def test_round_trip_closes_when_flat_and_unknown_fees_do_not_change_gross_pnl():
     assert a.round_trips[0].holding_sessions == 2
 
 
-def test_oversell_in_a_listing_with_earlier_buys_is_an_input_error():  # spec 5
-    with pytest.raises(BiasInputError, match="oversell"):
-        _fold([trade("T1", NSE_A, BUY, 5, 100, 0), trade("T2", NSE_A, SELL, 6, 100, 1)], [series(NSE_A, {})])
+def test_oversell_drops_its_whole_trip_and_names_the_unmatched_quantity():  # spec 5, changed by Feature 016 (owner-approved)
+    _, fold = _fold([trade("T1", NSE_A, BUY, 5, 100, 0), trade("T2", NSE_A, SELL, 6, 100, 1)], [series(NSE_A, {})])
+    assert not fold.sells and not fold.round_trips  # no cost or P&L is guessed for the unmatched share
+    (ex,) = fold.exclusions
+    assert ex.subject == "T2" and "trip not evaluated" in ex.reason and "buy for 1 " in ex.reason
+
+
+def test_a_trip_with_an_unmatched_sell_drops_its_earlier_partial_sells_but_not_other_trips():
+    trades = [trade("T1", NSE_A, BUY, 10, 100, 0), trade("T2", NSE_A, SELL, 4, 110, 1),   # same trip as T3
+              trade("T3", NSE_A, SELL, 9, 110, 2),                                          # 6 held: 3 unmatched
+              trade("T4", NSE_A, BUY, 5, 100, 3), trade("T5", NSE_A, SELL, 5, 120, 4)]      # a clean trip afterwards
+    _, fold = _fold(trades, [series(NSE_A, {})])
+    assert [s.trade.trade_id for s in fold.sells] == ["T5"] and len(fold.round_trips) == 1
+    assert [e.subject for e in fold.exclusions] == ["T3"]
+    assert fold.round_trips[0].gross_pnl == D("100")
+
+
+def test_an_unmatched_sell_in_one_isin_leaves_another_untouched():
+    trades = [trade("T1", NSE_A, BUY, 5, 100, 0), trade("T2", NSE_A, SELL, 6, 100, 1),
+              trade("T3", NSE_B, BUY, 5, 100, 0), trade("T4", NSE_B, SELL, 5, 110, 1)]
+    _, fold = _fold(trades, [series(NSE_A, {}), series(NSE_B, {})])
+    assert [s.trade.trade_id for s in fold.sells] == ["T4"] and len(fold.round_trips) == 1
 
 
 def test_sell_with_no_earlier_buy_is_excluded_as_pre_window_not_an_error():  # spec 5

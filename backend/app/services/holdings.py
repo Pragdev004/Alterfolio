@@ -83,7 +83,7 @@ class Oversell:
 
 class _State:
     __slots__ = ("quantity", "cost", "net_proceeds", "cost_sold", "sold", "listings", "name", "complete", "unmatched",
-                 "first_unmatched")
+                 "first_unmatched", "unmatched_sells")
 
     def __init__(self) -> None:
         self.quantity = _ZERO
@@ -96,6 +96,7 @@ class _State:
         self.complete = True  # no BUY with unknown charges in the current position epoch
         self.unmatched = _ZERO  # sold shares with no buy in the ledger (tolerant fold only)
         self.first_unmatched: "Oversell | None" = None
+        self.unmatched_sells = 0  # how many sells went (partly) unmatched
 
 
 def _within_range(*values: Decimal) -> None:
@@ -169,6 +170,7 @@ def _fold(
             # a later buy never funds this sell retroactively.
             matched = st.quantity
             st.unmatched = ctx.add(st.unmatched, ctx.subtract(e.quantity, matched))
+            st.unmatched_sells += 1
             if st.first_unmatched is None:
                 st.first_unmatched = Oversell(e.instrument, e.id, matched, e.quantity)
             share = ctx.divide(matched, e.quantity) if matched > _ZERO else _ZERO
@@ -214,6 +216,13 @@ def unmatched_by_group(
     omitted. A strict caller that must not make the ledger worse compares this before and after its change."""
     states = _fold(entries, group_key, corporate_actions, strict=False)[1]
     return {k: (st.unmatched, st.first_unmatched) for k, st in states.items() if st.unmatched > _ZERO}
+
+
+def unmatched_sell_count(
+    entries: list[LedgerEntry], *, corporate_actions: tuple[CorporateAction, ...] = ()
+) -> int:
+    """How many sells in `entries` exceed the position known at their moment (informational, never a rejection)."""
+    return sum(st.unmatched_sells for st in _fold(entries, None, corporate_actions, strict=False)[1].values())
 
 
 def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None,

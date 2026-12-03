@@ -70,7 +70,7 @@ def codes(result):
 def test_valid_rows_import_with_the_documented_trade_fields(importer, session):
     result = run(importer, r(1, qty="10.5", price="100.25", order_id="777"), r(2, side="sell", qty="4", ts="2020-03-03T10:00:00"))
     assert (result.total_rows, result.imported, result.duplicates, result.rejected_total) == (2, 2, 0, 0)
-    assert result.rejected == () and result.quarantined_isins == () and result.fees_taxes_provided is False
+    assert result.rejected == () and result.unmatched_sells == 0 and result.fees_taxes_provided is False
     first, second = sorted(trades(session), key=lambda t: t.broker_trade_id)
     batch = batches(session)[0]
     assert first.import_batch_id == batch.id == result.import_batch_id
@@ -194,10 +194,10 @@ def test_a_repeated_key_in_one_file(importer, session):
     assert len(trades(session)) == 2
 
 
-def test_a_repeat_of_a_row_that_was_itself_rejected_is_not_evaluated_again(importer, session):
+def test_a_repeated_unmatched_sell_row_is_a_duplicate_not_a_second_sell(importer, session):
     result = run(importer, r(1, side="sell", qty="5"), r(1, side="sell", qty="5"))
-    assert (result.imported, result.duplicates, result.rejected_total) == (0, 1, 1)
-    assert codes(result) == [(2, "oversell")]
+    assert (result.imported, result.duplicates, result.rejected_total) == (1, 1, 0)
+    assert result.unmatched_sells == 1 and len(trades(session)) == 1
 
 
 def test_a_lost_unique_index_race_is_reclassified_not_assumed(importer, session, monkeypatch):
@@ -229,12 +229,11 @@ def test_a_sell_within_the_held_quantity_imports(importer, session):
     assert (result.imported, result.rejected_total) == (2, 0)
 
 
-def test_an_oversell_is_rejected_and_leaves_no_record(importer, session):
+def test_an_oversell_is_stored_and_counted_as_unmatched(importer, session):
     result = run(importer, r(1, qty="10"), r(2, side="sell", qty="11", ts="2020-03-03T10:00:00"))
-    assert (result.imported, result.duplicates, result.rejected_total) == (1, 0, 1)
-    assert codes(result) == [(3, "oversell")]
-    assert result.quarantined_isins == (ALPHA,)
-    assert [t.broker_trade_id for t in trades(session)] == ["1"]
+    assert (result.imported, result.duplicates, result.rejected_total) == (2, 0, 0)
+    assert result.rejected == () and result.unmatched_sells == 1
+    assert {t.broker_trade_id for t in trades(session)} == {"1", "2"}
 
 
 def test_isin_is_the_identity_so_an_nse_buy_covers_a_bse_sell(importer):
@@ -242,7 +241,7 @@ def test_isin_is_the_identity_so_an_nse_buy_covers_a_bse_sell(importer):
     assert (result.imported, result.rejected_total) == (2, 0)
 
 
-def test_after_the_first_oversell_later_rows_of_that_isin_are_quarantined_but_other_isins_continue(importer, session):
+def test_after_an_oversell_later_rows_of_that_isin_are_stored_normally(importer, session):
     result = run(
         importer,
         r(1, qty="5", ts="2020-03-02T09:00:00"),
@@ -251,13 +250,12 @@ def test_after_the_first_oversell_later_rows_of_that_isin_are_quarantined_but_ot
         r(4, side="sell", qty="1", ts="2020-03-02T12:00:00"),              # SELL after the oversell
         r(5, isin=BETA, symbol="BETACO", qty="5", ts="2020-03-02T11:30:00"),
     )
-    assert (result.imported, result.rejected_total) == (2, 3)
-    assert codes(result) == [(3, "oversell"), (4, "after_oversell"), (5, "after_oversell")]
-    assert result.quarantined_isins == (ALPHA,)
-    assert {t.broker_trade_id for t in trades(session)} == {"1", "5"}
+    assert (result.imported, result.rejected_total) == (5, 0)
+    assert result.unmatched_sells == 1  # only the 50-share sell; the later buy of 100 covers the later sell of 1
+    assert {t.broker_trade_id for t in trades(session)} == {"1", "2", "3", "4", "5"}
 
 
-def test_duplicates_are_classified_before_quarantine(importer, session):
+def test_duplicates_and_conflicts_are_classified_whatever_the_sells_do(importer, session):
     run(importer, r(1, qty="5", ts="2020-03-02T09:00:00"))
     result = run(
         importer,
@@ -266,14 +264,14 @@ def test_duplicates_are_classified_before_quarantine(importer, session):
         r(1, qty="6", ts="2020-03-02T09:00:00", exchange="NSE"),  # repeated key, differs -> conflicting_duplicate
         r(3, qty="1", ts="2020-03-02T11:00:00"),                  # genuinely new -> after_oversell
     )
-    assert (result.imported, result.duplicates, result.rejected_total) == (0, 1, 3)
-    assert codes(result) == [(2, "oversell"), (4, "conflicting_duplicate"), (5, "after_oversell")]
+    assert (result.imported, result.duplicates, result.rejected_total) == (2, 1, 1)
+    assert codes(result) == [(4, "conflicting_duplicate")]
 
 
-def test_a_conflict_with_the_ledger_after_an_oversell_stays_a_conflict(importer):
+def test_a_conflict_with_the_ledger_next_to_an_unmatched_sell_stays_a_conflict(importer):
     run(importer, r(1, qty="5", ts="2020-03-02T09:00:00"))
     result = run(importer, r(2, side="sell", qty="50", ts="2020-03-02T10:00:00"), r(1, qty="7", ts="2020-03-02T09:00:00"))
-    assert codes(result) == [(2, "oversell"), (3, "conflicting_duplicate")]
+    assert codes(result) == [(3, "conflicting_duplicate")] and result.imported == 1 and result.unmatched_sells == 1
 
 
 def test_a_sell_listed_before_its_earlier_buy_still_imports(importer):
@@ -288,31 +286,31 @@ def test_at_equal_timestamps_a_buy_sorts_before_a_sell(importer):
 
 def test_trade_id_breaks_ties_between_equal_timestamp_sells(importer, session):
     result = run(importer, r(1, qty="10", ts="2020-03-02T09:00:00"), r(20, side="sell", qty="6"), r(9, side="sell", qty="6"))
-    assert codes(result) == [(3, "oversell")]  # trade 20 (line 3) comes after trade 9 (line 4) in canonical order
-    assert {t.broker_trade_id for t in trades(session)} == {"1", "9"}
+    assert result.rejected == () and result.imported == 3 and result.unmatched_sells == 1  # trade 20 follows trade 9
+    assert {t.broker_trade_id for t in trades(session)} == {"1", "9", "20"}
 
 
-def test_a_rejected_oversell_can_be_imported_after_the_missing_history_is_loaded(importer, session):
+def test_a_sell_uploaded_first_is_resolved_when_the_older_file_arrives(importer, session):
     sells = r(2, side="sell", qty="10", ts="2020-03-03T10:00:00")
     first = run(importer, sells)
-    assert (first.imported, first.rejected_total) == (0, 1) and trades(session) == []
+    assert (first.imported, first.rejected_total, first.unmatched_sells) == (1, 0, 1)
     run(importer, r(1, qty="10", ts="2020-03-02T10:00:00"))
     again = run(importer, sells)
-    assert (again.imported, again.duplicates, again.rejected_total) == (1, 0, 0)
+    assert (again.imported, again.duplicates, again.rejected_total, again.unmatched_sells) == (0, 1, 0, 0)
 
 
-def test_a_back_dated_sell_that_would_break_a_later_manual_sell_is_rejected(importer, session):
+def test_a_back_dated_sell_that_leaves_a_later_manual_sell_short_is_stored_and_counted(importer, session):
     manual(session, symbol="ALPHACO", isin=ALPHA, quantity=D("10"), trade_timestamp=datetime(2020, 3, 1, tzinfo=timezone.utc))
     manual(session, symbol="ALPHACO", isin=ALPHA, side=TradeSide.SELL, quantity=D("10"), trade_timestamp=datetime(2020, 3, 5, tzinfo=timezone.utc))
     result = run(importer, r(1, side="sell", qty="1", ts="2020-03-02T10:00:00"))
-    assert codes(result) == [(2, "oversell")]
-    assert len(trades(session)) == 2
+    assert result.rejected == () and result.imported == 1 and result.unmatched_sells == 1  # the later 10-share sell is now short
+    assert len(trades(session)) == 3
 
 
 def test_legacy_null_isin_rows_never_cover_an_isin_sell(importer, session):
     manual(session, symbol="ALPHACO", isin=None, quantity=D("100"), trade_timestamp=datetime(2020, 3, 1, tzinfo=timezone.utc))
     result = run(importer, r(1, side="sell", qty="1", ts="2020-03-02T10:00:00"))
-    assert codes(result) == [(2, "oversell")]
+    assert result.rejected == () and result.imported == 1 and result.unmatched_sells == 1
 
 
 def test_a_manual_buy_with_the_isin_covers_an_imported_sell(importer, session):
@@ -321,7 +319,7 @@ def test_a_manual_buy_with_the_isin_covers_an_imported_sell(importer, session):
     assert (result.imported, result.rejected_total) == (1, 0)
 
 
-def test_a_running_total_over_the_calculation_limit_is_rejected_without_quarantine(importer, session):
+def test_a_running_total_over_the_calculation_limit_is_rejected(importer, session):
     big = "99999999999999"
     result = run(
         importer,
@@ -330,7 +328,7 @@ def test_a_running_total_over_the_calculation_limit_is_rejected_without_quaranti
         r(3, qty="1", price="1", ts="2020-03-02T11:00:00"),
     )
     assert codes(result) == [(3, "numeric_limit_exceeded")]
-    assert result.quarantined_isins == () and result.imported == 2
+    assert result.unmatched_sells == 0 and result.imported == 2
 
 
 # ---- batch lifecycle and result --------------------------------------------------------------------------------
@@ -349,15 +347,15 @@ def test_every_row_has_exactly_one_outcome(importer, session):
         r(1, ts="2020-03-02T09:00:00"),                    # duplicate
         r(1, price="5", ts="2020-03-02T09:00:00"),         # conflicting duplicate
         r(2, side="hold"),                                 # parser rejection
-        r(3, side="sell", qty="500", ts="2020-03-02T10:00:00"),   # oversell
-        r(4, qty="1", ts="2020-03-02T11:00:00"),           # after_oversell
+        r(3, side="sell", qty="500", ts="2020-03-02T10:00:00"),   # imported, unmatched
+        r(4, qty="1", ts="2020-03-02T11:00:00"),           # imported
         r(5, isin=BETA, symbol="BETACO", qty="1"),         # imported
     )
     assert result.total_rows == 6
-    assert (result.imported, result.duplicates, result.rejected_total) == (1, 1, 4)
+    assert (result.imported, result.duplicates, result.rejected_total) == (3, 1, 2)
     assert result.imported + result.duplicates + result.rejected_total == result.total_rows
     (_, latest) = sorted(batches(session), key=lambda b: b.created_at)
-    assert (latest.total_rows, latest.imported, latest.duplicates, latest.rejected_total) == (6, 1, 1, 4)
+    assert (latest.total_rows, latest.imported, latest.duplicates, latest.rejected_total) == (6, 3, 1, 2)
     assert [x.line for x in result.rejected] == sorted(x.line for x in result.rejected)
 
 
@@ -368,9 +366,9 @@ def test_only_the_first_200_rejections_are_listed_but_the_count_is_exact(importe
     assert batches(session)[0].rejected_total == 250
 
 
-def test_service_rejections_merge_with_parser_rejections_in_line_order(importer):
+def test_parser_rejections_are_listed_beside_stored_unmatched_sells(importer):
     result = run(importer, r(1, side="sell", qty="5"), r(2, side="hold"), r(3, side="sell", qty="5", ts="2020-03-02T09:31:00"))
-    assert codes(result) == [(2, "oversell"), (3, "invalid_side"), (4, "after_oversell")]
+    assert codes(result) == [(3, "invalid_side")] and result.imported == 2 and result.unmatched_sells == 2
 
 
 # ---- user isolation --------------------------------------------------------------------------------------------
@@ -390,8 +388,9 @@ def test_another_users_identical_file_is_independent(importer, session):
 def test_another_users_holdings_never_cover_a_sell(importer, session):
     run(importer, r(1, qty="10"), user=USER_A)
     result = run(importer, r(2, side="sell", qty="1", ts="2020-03-03T10:00:00"), user=USER_B)
-    assert codes(result) == [(2, "oversell")]
-    assert [t.broker_trade_id for t in trades(session, USER_A)] == ["1"] and trades(session, USER_B) == []
+    assert result.rejected == () and result.unmatched_sells == 1  # user A's buy does not match user B's sell
+    assert [t.broker_trade_id for t in trades(session, USER_A)] == ["1"]
+    assert [t.broker_trade_id for t in trades(session, USER_B)] == ["2"]
 
 
 def test_importing_for_one_user_never_writes_rows_for_another(importer, session):
@@ -463,12 +462,12 @@ def test_parsing_happens_before_the_lock(importer, monkeypatch):
         importer.import_tradebook(user_id=USER_A, file_name="x.csv", content=b"")
 
 
-# ---- calculation limit is separate from oversell quarantine ---------------------------------------------------
+# ---- calculation limit ---------------------------------------------------
 
 BIG = "99999999999999"  # 14 integer digits at price 9: each buy is under 10^15 but two of them are not
 
 
-def test_a_limit_rejection_does_not_quarantine_and_a_later_new_row_of_the_same_isin_imports(importer, session):
+def test_a_limit_rejection_does_not_block_a_later_new_row_of_the_same_isin(importer, session):
     result = run(
         importer,
         r(1, qty=BIG, price="9", ts="2020-03-02T09:00:00"),
@@ -477,9 +476,8 @@ def test_a_limit_rejection_does_not_quarantine_and_a_later_new_row_of_the_same_i
         r(4, side="sell", qty="1", ts="2020-03-02T12:00:00"),  # a valid sell of the same ISIN
     )
     assert codes(result) == [(3, "numeric_limit_exceeded")]
-    assert result.quarantined_isins == ()
+    assert result.unmatched_sells == 0
     assert (result.imported, result.duplicates, result.rejected_total) == (3, 0, 1)
-    assert "after_oversell" not in {x.code for x in result.rejected}
     assert {t.broker_trade_id for t in trades(session)} == {"1", "3", "4"}
 
 
@@ -493,19 +491,19 @@ def test_other_isins_continue_after_a_limit_rejection(importer):
     assert codes(result) == [(3, "numeric_limit_exceeded")] and result.imported == 2
 
 
-def test_a_real_oversell_after_a_limit_rejection_still_quarantines(importer, session):
+def test_a_real_oversell_after_a_limit_rejection_is_stored_and_counted(importer, session):
     result = run(
         importer,
         r(1, qty=BIG, price="9", ts="2020-03-02T09:00:00"),
-        r(2, qty=BIG, price="9", ts="2020-03-02T10:00:00"),                   # limit rejection, no quarantine
-        r(3, side="sell", qty=BIG, price="1", ts="2020-03-02T11:00:00"),                 # sells everything held: fine
-        r(4, side="sell", qty="1", ts="2020-03-02T12:00:00"),                 # nothing left: oversell, quarantines
-        r(5, qty="1", price="1", ts="2020-03-02T13:00:00"),                   # now after_oversell
+        r(2, qty=BIG, price="9", ts="2020-03-02T10:00:00"),                   # limit rejection
+        r(3, side="sell", qty=BIG, price="1", ts="2020-03-02T11:00:00"),     # sells everything held: fine
+        r(4, side="sell", qty="1", price="1", ts="2020-03-02T12:00:00"),     # nothing left: stored, unmatched
+        r(5, qty="1", price="1", ts="2020-03-02T13:00:00"),
         r(6, isin=BETA, symbol="BETACO", qty="1", ts="2020-03-02T13:30:00"),  # other ISIN unaffected
     )
-    assert codes(result) == [(3, "numeric_limit_exceeded"), (5, "oversell"), (6, "after_oversell")]
-    assert result.quarantined_isins == (ALPHA,)
-    assert {t.broker_trade_id for t in trades(session)} == {"1", "3", "6"}
+    assert codes(result) == [(3, "numeric_limit_exceeded")]
+    assert result.unmatched_sells == 1
+    assert {t.broker_trade_id for t in trades(session)} == {"1", "3", "4", "5", "6"}
 
 
 def test_history_already_at_the_limit_gives_numeric_limit_for_every_new_row_never_after_oversell(importer, session):
@@ -516,15 +514,14 @@ def test_history_already_at_the_limit_gives_numeric_limit_for_every_new_row_neve
         )
     result = run(importer, r(1, qty="1", ts="2020-03-02T09:00:00"), r(2, qty="1", ts="2020-03-02T10:00:00"))
     assert codes(result) == [(2, "numeric_limit_exceeded"), (3, "numeric_limit_exceeded")]
-    assert result.quarantined_isins == () and result.imported == 0
+    assert result.unmatched_sells == 0 and result.imported == 0
 
 
-def test_the_ordinary_oversell_quarantine_is_unchanged(importer):
+def test_the_ordinary_oversell_is_stored_and_later_rows_follow(importer):
     result = run(
         importer,
         r(1, qty="5", ts="2020-03-02T09:00:00"),
         r(2, side="sell", qty="6", ts="2020-03-02T10:00:00"),
         r(3, qty="1", ts="2020-03-02T11:00:00"),
     )
-    assert codes(result) == [(3, "oversell"), (4, "after_oversell")]
-    assert result.quarantined_isins == (ALPHA,)
+    assert result.rejected == () and result.imported == 3 and result.unmatched_sells == 1

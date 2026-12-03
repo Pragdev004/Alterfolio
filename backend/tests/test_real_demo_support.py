@@ -234,8 +234,8 @@ def _rows():
 
 
 def test_import_order_cause_and_fix(tmp_path):
-    """Cause: the importer rejects a sell whose buy is not in the ledger yet, so separate imports depend on their order.
-    Fix: merge the files and import once; the analyses key trades by content, not by random row ids."""
+    """History: the importer used to reject a sell whose buy was not in the ledger yet, so separate imports depended on their
+    order. Feature 016: every valid row is stored in any order; merging the files stays valid and gives the same analysis."""
     from uuid import UUID
     from sqlalchemy.orm import Session
     import demo_real
@@ -251,7 +251,7 @@ def test_import_order_cause_and_fix(tmp_path):
             ses.commit()
             imp = TradebookImportService.for_session(ses, clock=lambda: NOW, id_factory=lambda: UUID(int=next(ids) + 0x9000))
             return [imp.import_tradebook(user_id=USER_A, file_name="f", content=c).imported for c in (first, second)]
-    assert sequential(sells, buys) != sequential(buys, sells)  # the importer alone is order-dependent
+    assert sequential(sells, buys) == sequential(buys, sells)[::-1]  # the importer alone is order-independent: all rows stored
 
     cfg = tmp_path / "cfg"
     cfg.mkdir()

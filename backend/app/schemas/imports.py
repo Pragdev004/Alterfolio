@@ -23,7 +23,7 @@ class ImportResultOut(BaseModel):
     duplicates: int
     rejected_total: int
     rejected: list[RejectedRowOut]  # the first 200 only; `rejected_total` is exact
-    quarantined_isins: list[str]
+    unmatched_sells: int  # stored sells with no matching buy yet: kept and flagged, not rejected
     fees_taxes_provided: bool
     rejected_text: str | None = None  # "The first 200 of 350 rejected rows"; None when every rejected row is listed
 

@@ -1,10 +1,10 @@
-"""Zerodha tradebook import service (plan 002, Feature 002c): parse result -> ledger rows in one locked transaction.
+"""Zerodha tradebook import service (plan 002, Feature 002c; order independence: plan/spec 016).
 
 Pipeline: parse (no database) -> user lock -> batch -> pass 1 in file order (duplicates, conflicts, in-file repeats)
--> pass 2 in canonical order (ISIN quarantine, oversell, insert). Oversell is judged by replaying the user's WHOLE
-effective ledger for the touched ISINs plus the new rows in trade-time order (timestamp, BUY before SELL, recorded_at, id),
-never in insertion order, so any split of one history into uploads gives the same ledger once every upload is feasible -> batch counters -> commit. Any exception rolls back
-the whole upload, including the batch. A row outcome is a result (imported, duplicate, rejected), never an exception.
+-> pass 2 (numeric guard, insert) -> batch counters -> commit. Every row that is valid on its own is stored, in any order and
+from any file; an unmatched sell (no buy yet) is kept and counted, never rejected. Holdings and analyses fold on read, so
+uploading the missing older file later resolves it. Any exception rolls back the whole upload, including the batch. A row
+outcome is a result (imported, duplicate, rejected), never an exception.
 """
 import hashlib
 from collections import defaultdict
@@ -19,20 +19,17 @@ from sqlalchemy.orm import Session
 
 from app.domain import limits
 from app.domain.enums import Currency, Exchange, TradeSide, TradeSource, TradeStatus
-from app.domain.holding_key import HoldingKey
 from app.domain.instrument import Instrument
 from app.models.trade import Trade
 from app.repositories.import_batch_repository import ImportBatchRepository
 from app.repositories.trade_repository import TradeRepository
 from app.models.import_batch import ImportBatch
-from app.services.errors import NumericLimitError
-from app.services.holdings import LedgerEntry, find_oversell
+from app.domain.numeric import MAX_AMOUNT
+from app.services.holdings import LedgerEntry, unmatched_sell_count
 from app.services.ledger import LedgerService
 from app.services.tradebook_parser import BROKER, ParsedTradeRow, RowRejection, parse_tradebook
 
 CONFLICTING_DUPLICATE = "conflicting_duplicate"
-OVERSELL = "oversell"
-AFTER_OVERSELL = "after_oversell"
 NUMERIC_LIMIT_EXCEEDED = "numeric_limit_exceeded"
 
 _ZERO = Decimal(0)
@@ -62,7 +59,7 @@ class ImportResult:
     duplicates: int
     rejected_total: int
     rejected: tuple[RowRejection, ...]
-    quarantined_isins: tuple[str, ...]
+    unmatched_sells: int  # stored sells that exceed the position known at their moment: kept and flagged, not rejected
     fees_taxes_provided: bool = False  # imported rows carry no fees or taxes (stored 0, charges_provided=false)
 
 
@@ -92,6 +89,7 @@ def _entry(trade: Trade) -> LedgerEntry:
         id=trade.id, instrument=Instrument(trade.symbol, trade.exchange), side=trade.side, quantity=trade.quantity,
         price_per_unit=trade.price_per_unit, brokerage_fee=trade.brokerage_fee, taxes=trade.taxes,
         trade_timestamp=trade.trade_timestamp, recorded_at=trade.recorded_at, broker_trade_id=trade.broker_trade_id,
+        isin=trade.isin,
     )
 
 
@@ -161,7 +159,7 @@ class TradebookImportService:
             rows = sorted(parsed.rows, key=lambda r: r.line)
             counts = _Counts()
             new_rows = self._classify_in_file_order(user_id, rows, counts)
-            self._insert_in_canonical_order(user_id, batch_id, new_rows, counts)
+            self._insert_in_canonical_order(user_id, batch_id, new_rows, counts, {r.isin for r in rows})
 
             rejected_total = len(parsed.rejections) + len(counts.rejections)
             if counts.imported + counts.duplicates + rejected_total != parsed.total_rows:
@@ -180,7 +178,7 @@ class TradebookImportService:
             import_batch_id=batch_id, file_name=file_name, file_sha256=file_sha256, total_rows=parsed.total_rows,
             imported=counts.imported, duplicates=counts.duplicates, rejected_total=rejected_total,
             rejected=tuple(rejected[: limits.MAX_LISTED_REJECTIONS]),
-            quarantined_isins=tuple(sorted(counts.quarantined)),
+            unmatched_sells=counts.unmatched_sells,
         )
 
     # ---- pass 1: file order --------------------------------------------------
@@ -210,53 +208,52 @@ class TradebookImportService:
                 counts.classify(row, _differences_from_trade(row, existing), earlier="already in the ledger")
         return new_rows
 
-    # ---- pass 2: canonical order ---------------------------------------------
+    # ---- pass 2: store every valid row (Feature 016) ----------------------------------------------------------
 
     def _insert_in_canonical_order(
-        self, user_id: UUID, batch_id: UUID, new_rows: list[ParsedTradeRow], counts: "_Counts"
+        self, user_id: UUID, batch_id: UUID, new_rows: list[ParsedTradeRow], counts: "_Counts", file_isins: set[str]
     ) -> None:
+        """No oversell check and no quarantine: every row valid on its own is stored, whatever order or file it arrives in.
+        The only ledger-level guard is numeric: per ISIN, the cumulative traded amount and bought quantity stay under
+        MAX_AMOUNT, which bounds every running total the read-time fold keeps."""
         history: dict[str, list[LedgerEntry]] = defaultdict(list)
-        keys: dict[UUID, HoldingKey] = {}
-        for trade in self._trades.list_effective_for_isins(user_id=user_id, isins={r.isin for r in new_rows}):
+        amount: dict[str, Decimal] = defaultdict(lambda: _ZERO)
+        bought: dict[str, Decimal] = defaultdict(lambda: _ZERO)
+        touched: set[str] = set()  # ISINs that gained a row: their running totals are bounded by the guard above
+        for trade in self._trades.list_effective_for_isins(user_id=user_id, isins=file_isins):
             history[trade.isin].append(_entry(trade))
-            keys[trade.id] = HoldingKey.for_isin(trade.isin)
+            amount[trade.isin] += trade.quantity * trade.price_per_unit
+            if trade.side is TradeSide.BUY:
+                bought[trade.isin] += trade.quantity
 
         for row in sorted(new_rows, key=_canonical_key):
-            if row.isin in counts.quarantined:
-                counts.reject(row, AFTER_OVERSELL, f"{row.isin} had an oversell earlier in this import; row not imported")
+            gross = row.quantity * row.price_per_unit
+            buy_qty = row.quantity if row.side is TradeSide.BUY else _ZERO
+            if amount[row.isin] + gross >= MAX_AMOUNT or bought[row.isin] + buy_qty >= MAX_AMOUNT:
+                counts.reject(row, NUMERIC_LIMIT_EXCEEDED,
+                              f"the running totals for {row.isin} would reach the calculation limit {MAX_AMOUNT}")
                 continue
             trade_id = self._new_id()
             candidate = LedgerEntry(
                 id=trade_id, instrument=Instrument(row.symbol, row.exchange), side=row.side, quantity=row.quantity,
                 price_per_unit=row.price_per_unit, brokerage_fee=_ZERO, taxes=_ZERO,
-                trade_timestamp=row.trade_timestamp, recorded_at=self._clock(),
+                trade_timestamp=row.trade_timestamp, recorded_at=self._clock(), isin=row.isin,
+                broker_trade_id=row.broker_trade_id,
             )
-            keys[trade_id] = HoldingKey.for_isin(row.isin)
-            try:
-                over = find_oversell([*history[row.isin], candidate], group_key=lambda e: keys[e.id],
-                                     corporate_actions=self._ledger.corporate_actions)
-            except NumericLimitError as exc:
-                del keys[trade_id]
-                counts.reject(row, NUMERIC_LIMIT_EXCEEDED, str(exc))
-                continue
-            if over is not None:
-                del keys[trade_id]
-                counts.quarantined.add(row.isin)
-                counts.reject(
-                    row, OVERSELL,
-                    f"{over.requested} of {row.isin} would be sold while only {over.held} is held at that point "
-                    "(the ledger is replayed in trade-time order; if the earlier tradebook is not uploaded yet, "
-                    "upload it first and then re-upload this file)",
-                )
-                continue
             winner = self._insert(user_id, batch_id, row, candidate)
-            if winner is None:
-                history[row.isin].append(candidate)
-            else:  # lost a unique-index race: classify against the row that won, never assume a duplicate
-                del keys[trade_id]
+            if winner is not None:  # lost a unique-index race: classify against the row that won, never assume a duplicate
                 counts.classify(row, _differences_from_trade(row, winner), earlier="already in the ledger")
                 continue
+            history[row.isin].append(candidate)
+            touched.add(row.isin)
+            amount[row.isin] += gross
+            bought[row.isin] += buy_qty
             counts.imported += 1
+        # Informational: unmatched sells now stored for the ISINs in this file. An ISIN whose stored history already sits at the
+        # numeric limit and gained no row is skipped (its fold would refuse); every such new row was rejected above.
+        for isin in file_isins:
+            if isin in touched or amount[isin] < MAX_AMOUNT:
+                counts.unmatched_sells += unmatched_sell_count(history[isin], corporate_actions=self._ledger.corporate_actions)
 
     def _insert(self, user_id: UUID, batch_id: UUID, row: ParsedTradeRow, candidate: LedgerEntry) -> Trade | None:
         """Insert in a savepoint. Returns None on success, or the existing original if the dedupe index refused it."""
@@ -287,7 +284,7 @@ class _Counts:
         self.imported = 0
         self.duplicates = 0
         self.rejections: list[RowRejection] = []
-        self.quarantined: set[str] = set()
+        self.unmatched_sells = 0
 
     def reject(self, row: ParsedTradeRow, code: str, message: str) -> None:
         self.rejections.append(RowRejection(row.line, code, message))

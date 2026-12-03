@@ -146,9 +146,10 @@ def test_invalid_inputs_raise():
         analyze_regimes(*args, "not parameters")
     with pytest.raises(RegimeInputError):
         analyze_regimes(*args[:6], "not luck parameters", small())
-    with pytest.raises(ValueError):
-        analyze_regimes([led("X1", SELL, 1, 1, 20), led("X2", SELL, 1, 1, 21), led("X3", BUY, 1, 1, 22),
-                         led("X4", SELL, 5, 1, 23)], *args[1:], small())  # oversell: Feature 006's own input error
+    # Feature 016 (owner-approved): a sell above the held quantity is no longer an input error; its trip is not evaluated.
+    result = analyze_regimes([led("X1", SELL, 1, 1, 20), led("X2", SELL, 1, 1, 21), led("X3", BUY, 1, 1, 22),
+                                  led("X4", SELL, 5, 1, 23)], *args[1:], small())
+    assert result is not None
 
 
 def test_serialization_follows_the_spec_shape():

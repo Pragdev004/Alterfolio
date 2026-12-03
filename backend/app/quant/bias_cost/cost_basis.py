@@ -6,7 +6,9 @@ and once, in overtrading. The method (weighted average) matches `services/holdin
 A round trip is flat -> open -> flat on one POSITION: the ISIN when the trades carry one (NSE and BSE listings of one ISIN are
 fungible), else the legacy (symbol, exchange). Each event keeps the listing of the buy that opened the position, whose series
 prices it. A sell on a listing with no earlier buy in the supplied trades is
-excluded as opened before the window; a sell above the held quantity of a listing that did have buys is an input error.
+excluded as opened before the window. A sell above the held quantity of a position that did have buys (Feature 016: its buy is
+not in the uploaded tradebooks yet) makes that whole trip, from the buy that opened it to this sell, NOT evaluated: its trades
+are dropped and one exclusion names the unmatched quantity. No cost or P&L is guessed; other trips and ISINs are unaffected.
 """
 
 from dataclasses import dataclass
@@ -86,14 +88,53 @@ def position_key(trade: LedgerTrade) -> HoldingKey:
     return HoldingKey.of(trade.isin, trade.instrument.symbol, trade.instrument.exchange)
 
 
+def _unmatched_trips(trades) -> tuple[frozenset, list[BiasExclusion]]:
+    """Trade ids of every trip (since the position was last flat) that contains a sell above the held quantity, plus one
+    exclusion per such sell. Mirrors the position arithmetic of `fold_positions`."""
+    qty: dict[HoldingKey, Decimal] = {}
+    bought: set[HoldingKey] = set()
+    epoch: dict[HoldingKey, list] = {}
+    dropped: set = set()
+    exclusions: list[BiasExclusion] = []
+    for trade in trades:
+        key = position_key(trade)
+        held = qty.get(key, ZERO)
+        if trade.side is TradeSide.BUY:
+            if held == 0:
+                epoch[key] = []
+            qty[key] = C.add(held, trade.quantity)
+            bought.add(key)
+            epoch[key].append(trade.trade_id)
+            continue
+        if held == 0 and key not in bought:
+            continue  # opened before the window: excluded by the fold itself
+        if trade.quantity > held:
+            dropped.update(epoch.get(key, ()))
+            dropped.add(trade.trade_id)
+            missing = C.subtract(trade.quantity, held)
+            exclusions.append(BiasExclusion(
+                trade.trade_id,
+                f"trip not evaluated: {trade.quantity} {listing_name(trade.instrument)} sold but only {held} held; "
+                f"the buy for {missing} is not in the uploaded tradebooks"))
+            qty[key] = ZERO
+            epoch[key] = []
+            continue
+        qty[key] = C.subtract(held, trade.quantity)
+        epoch[key].append(trade.trade_id)
+        if qty[key] == 0:
+            epoch[key] = []
+    return frozenset(dropped), exclusions
+
+
 def fold_positions(inputs: ValidatedBiasInputs) -> FoldResult:
+    unmatched_ids, unmatched_exclusions = _unmatched_trips(inputs.trades)
     sessions = dict(inputs.sessions)
     indexes = dict(inputs.indexes)
     states: dict[HoldingKey, _State] = {}
     sells: list[SellEvent] = []
     trips: list[RoundTrip] = []
     days: list[SellDay] = []
-    exclusions: list[BiasExclusion] = []
+    exclusions: list[BiasExclusion] = list(unmatched_exclusions)
     day: date | None = None
     sold_today: dict[HoldingKey, tuple[Instrument, Decimal]] = {}
 
@@ -109,6 +150,8 @@ def fold_positions(inputs: ValidatedBiasInputs) -> FoldResult:
         days.append(SellDay(day, realised, paper))
 
     for trade in inputs.trades:
+        if trade.trade_id in unmatched_ids:
+            continue
         session = sessions[trade.trade_id]
         if day is not None and session < day:
             raise BiasInputError("session dates must not go backwards across listings")
@@ -130,11 +173,8 @@ def fold_positions(inputs: ValidatedBiasInputs) -> FoldResult:
         if state.quantity == 0 and not state.ever_bought:
             exclusions.append(BiasExclusion(trade.trade_id, "sell excluded: position opened before the ledger window"))
             continue
-        if trade.quantity > state.quantity:
-            raise BiasInputError(
-                f"oversell: {trade.trade_id!r} sells {trade.quantity} of {listing_name(state.open_instrument or trade.instrument)} "
-                f"but only {state.quantity} is held"
-            )
+        if trade.quantity > state.quantity:  # unreachable: `_unmatched_trips` dropped every such trip
+            raise BiasInputError(f"oversell: {trade.trade_id!r} sells {trade.quantity} but only {state.quantity} is held")
         index = indexes[state.open_instrument]  # the opening buy's series: open_index and this sell share one calendar
         average = C.divide(state.cost, state.quantity)
         basis = C.multiply(average, trade.quantity)

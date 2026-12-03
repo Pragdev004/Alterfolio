@@ -35,7 +35,7 @@ async def import_tradebook(
         duplicates=result.duplicates,
         rejected_total=result.rejected_total,
         rejected=[RejectedRowOut(row=r.line, code=r.code, message=r.message) for r in result.rejected],
-        quarantined_isins=list(result.quarantined_isins),
+        unmatched_sells=result.unmatched_sells,
         fees_taxes_provided=result.fees_taxes_provided,
         rejected_text=None if result.rejected_total <= len(result.rejected)
         else f"The first {len(result.rejected)} of {result.rejected_total} rejected rows",

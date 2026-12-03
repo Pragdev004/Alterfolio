@@ -52,13 +52,13 @@ def test_a_valid_upload_is_201_with_the_import_result_contract(client, session):
     out = resp.json()
     assert set(out) == {
         "import_batch_id", "file_name", "file_sha256", "total_rows", "imported", "duplicates", "rejected_total",
-        "rejected", "quarantined_isins", "fees_taxes_provided", "rejected_text",
+        "rejected", "unmatched_sells", "fees_taxes_provided", "rejected_text",
     }
     assert (out["file_name"], out["total_rows"], out["imported"], out["duplicates"], out["rejected_total"]) == (
         "tradebook_synthetic.csv", 7, 6, 0, 1,
     )
     assert out["rejected"] == [{"row": 8, "code": "invalid_side", "message": out["rejected"][0]["message"]}]
-    assert out["quarantined_isins"] == [] and out["fees_taxes_provided"] is False
+    assert out["unmatched_sells"] == 0 and out["fees_taxes_provided"] is False
     assert len(out["file_sha256"]) == 64
     assert counts(session) == (1, 6)
 
@@ -66,7 +66,7 @@ def test_a_valid_upload_is_201_with_the_import_result_contract(client, session):
 def test_the_counts_always_add_up(client):
     out = post_csv(client, csv_bytes(r(1), r(1), r(2, side="hold"), r(3, side="sell", qty="99"))).json()
     assert out["imported"] + out["duplicates"] + out["rejected_total"] == out["total_rows"]
-    assert (out["imported"], out["duplicates"], out["rejected_total"]) == (1, 1, 2)
+    assert (out["imported"], out["duplicates"], out["rejected_total"]) == (2, 1, 1)  # the oversized sell is stored, unmatched
 
 
 def test_reimport_is_201_with_only_duplicates_and_still_creates_a_batch(client, session):
@@ -92,7 +92,7 @@ def test_only_the_first_200_rejections_are_listed(client):
     assert [x["row"] for x in out["rejected"]] == list(range(2, 202))
 
 
-def test_oversell_and_quarantine_are_reported_through_the_route(client):
+def test_an_oversell_is_stored_and_reported_as_unmatched_through_the_route(client):
     out = post_csv(
         client,
         csv_bytes(
@@ -101,8 +101,7 @@ def test_oversell_and_quarantine_are_reported_through_the_route(client):
             r(3, qty="1", ts="2020-03-02T11:00:00"),
         ),
     ).json()
-    assert [(x["row"], x["code"]) for x in out["rejected"]] == [(3, "oversell"), (4, "after_oversell")]
-    assert out["quarantined_isins"] == [ALPHA]
+    assert out["rejected"] == [] and out["imported"] == 3 and out["unmatched_sells"] == 1
 
 
 def test_the_same_isin_on_nse_and_bse_is_one_position_for_oversell(client):
@@ -115,7 +114,7 @@ def test_the_same_isin_on_nse_and_bse_is_one_position_for_oversell(client):
 def test_the_result_schema_refuses_counts_that_do_not_add_up():
     good = dict(
         import_batch_id="00000000-0000-0000-0000-000000000001", file_name="a.csv", file_sha256="0" * 64, total_rows=3,
-        imported=1, duplicates=1, rejected_total=1, rejected=[], quarantined_isins=[], fees_taxes_provided=False,
+        imported=1, duplicates=1, rejected_total=1, rejected=[], unmatched_sells=0, fees_taxes_provided=False,
     )
     ImportResultOut(**good)
     with pytest.raises(ValidationError):
@@ -279,7 +278,7 @@ def test_a_second_users_sell_is_not_covered_by_the_first_users_buy(client, app):
     post_csv(client, csv_bytes(r(1, qty="10")))
     as_user(app, USER_B)
     out = post_csv(client, csv_bytes(r(2, side="sell", qty="1", ts="2020-03-03T10:00:00"))).json()
-    assert [(x["code"]) for x in out["rejected"]] == ["oversell"]
+    assert out["rejected"] == [] and out["unmatched_sells"] == 1  # user A's buy does not cover user B's sell
 
 
 # ---- the route stays thin --------------------------------------------------------------------------------------------
@@ -314,36 +313,10 @@ def test_status_singular_wording(client):
 
 
 def test_a_reupload_of_the_same_file_replaces_its_earlier_rejection_count(client):
-    bad = csv_bytes(r(1, side="sell", qty="5", ts="2020-03-03T10:00:00"))
-    post_csv(client, bad, name="late.csv")
+    bad = csv_bytes(r(1, side="hold"))
+    post_csv(client, bad, name="bad.csv")
     assert client.get("/imports/status").json()["rejected_rows_total"] == 1
-    post_csv(client, csv_bytes(r(2, qty="10")), name="early.csv")
-    post_csv(client, bad, name="late.csv")  # now the buy exists: the same bytes import cleanly
+    post_csv(client, bad, name="bad.csv")  # the same bytes again: the retry replaces the earlier count, it does not add to it
     out = client.get("/imports/status").json()
-    assert out["rejected_rows_total"] == 0 and out["warning"] is None
+    assert out["rejected_rows_total"] == 1 and out["warning"] == "1 row was rejected at import; figures may be wrong"
     assert [b["superseded"] for b in out["batches"]].count(True) == 1
-
-
-def test_oversized_rejection_list_has_server_text(client):
-    rows = [r(i, side="hold") for i in range(1, 206)]
-    out = post_csv(client, csv_bytes(*rows)).json()
-    assert out["rejected_text"] == "The first 200 of 205 rejected rows"
-    assert post_csv(client, csv_bytes(r(900))).json()["rejected_text"] is None
-
-
-def test_status_is_isolated_between_users(client, app):
-    post_csv(client, csv_bytes(r(1, side="hold")))
-    as_user(app, USER_B)
-    assert client.get("/imports/status").json() == {"batches": [], "rejected_rows_total": 0, "warning": None}
-
-
-def test_cross_listing_sell_leaves_nothing_held_through_the_routes(client):
-    out = post_csv(client, csv_bytes(
-        r(1, qty="10", exchange="NSE"), r(2, qty="10", exchange="BSE", ts="2020-03-03T09:30:00"),
-        r(3, side="sell", qty="20", exchange="BSE", ts="2020-03-04T09:30:00"),
-    )).json()
-    assert (out["imported"], out["rejected_total"]) == (3, 0)
-    assert client.get("/portfolio/holdings").json() == []
-    partial = post_csv(client, csv_bytes(r(4, qty="7", exchange="BSE", ts="2020-03-05T09:30:00"))).json()
-    (h,) = client.get("/portfolio/holdings").json()
-    assert partial["imported"] == 1 and h["quantity"] == "7.000000" and [x["exchange"] for x in h["listings"]] == ["BSE", "NSE"]

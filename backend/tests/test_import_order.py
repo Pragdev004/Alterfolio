@@ -1,4 +1,4 @@
-"""Import is order-independent: the whole ledger is replayed in trade-time order, not insertion order."""
+"""Import is order-independent (Feature 016): every valid row is stored, and the fold on read uses trade time, not upload order."""
 
 from itertools import count
 from uuid import UUID
@@ -39,7 +39,7 @@ def replay(*uploads):
         repo = TradeRepository(session)
         effective = repo.list_effective(user_id=USER_A)
         rows = sorted((t.symbol, t.side.value, t.quantity, t.price_per_unit, t.trade_timestamp, t.broker_trade_id) for t in effective)
-        folded = fold_ledger([_entry(t) for t in effective])
+        folded = fold_ledger([_entry(t) for t in effective], strict=False)
         holdings = [(h.key, h.quantity, h.invested_amount) for h in folded.holdings]
         facts = PortfolioAnalysisService(repo=repo, provider=FakeBars(), clock=lambda: NOW, config=config()).analyse(USER_A, D_ASOF)
         analysis = ([f.to_dict() for f in facts.facts], facts.provenance["seeds"], facts.provenance["input_fingerprints"])
@@ -61,15 +61,16 @@ def test_whole_file_equals_split_uploads():
     assert replay(A + B)[1:] == replay(A, B)[1:] == replay(B, A)[1:]
 
 
-def test_sell_uploaded_before_its_buy_is_rejected_then_converges_on_reupload():
+def test_sell_uploaded_before_its_buy_is_stored_and_resolved_by_the_older_file():
     sell_first = replay(LATE_SELL, EARLY_BUY, LATE_SELL)
     in_order = replay(EARLY_BUY, LATE_SELL)
-    assert sell_first[0][0] == [(2, "oversell")] and sell_first[0][1:] == [[], []]
+    assert sell_first[0] == [[], [], []]  # nothing is rejected, in any order
     assert sell_first[1:] == in_order[1:]
 
 
-def test_a_genuinely_impossible_sell_is_rejected_whatever_the_order():
+def test_a_genuinely_impossible_sell_is_stored_and_flagged_whatever_the_order():
     one, split_a, split_b = replay(IMPOSSIBLE), replay(IMPOSSIBLE[:1], IMPOSSIBLE[1:]), replay(IMPOSSIBLE[1:], IMPOSSIBLE[:1], IMPOSSIBLE[1:])
     for out in (one, split_a, split_b):
-        assert out[1] == one[1] and out[2] == one[2]  # only the buy stands
-        assert [c for rej in out[0] for _, c in rej].count("oversell") >= 1
+        assert out[0] == [[]] * len(out[0])  # never a rejection
+        assert out[1:] == one[1:]  # same stored rows, holdings and analysis however the files were split
+    assert len(one[1]) == 2 and one[2] == []  # the buy and the sell are both stored; the position is 0, never negative
