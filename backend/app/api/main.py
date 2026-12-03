@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.routes import analysis, analyst, health, imports, portfolio, trades
+from app.api.routes import analysis, analyst, health, imports, portfolio, sources, trades
 from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
@@ -16,7 +16,7 @@ from app.services.analysis_toml import load_ledger_actions
 from app.services.charges_config import load_charges_config
 from app.services.portfolio_analysis import AnalysisConfig
 from app.services.analysis_read import AnalysisCache
-from app.services.errors import AnalysisTripNotFoundError, LedgerBusyError, LedgerError, TradeNotFoundError
+from app.services.errors import AnalysisTripNotFoundError, LedgerBusyError, LedgerError, SourceNotFoundError, TradeNotFoundError
 from app.services.users import ensure_user
 
 
@@ -25,7 +25,7 @@ def _utc_now() -> datetime:
 
 
 async def _ledger_error(_: Request, exc: LedgerError) -> JSONResponse:
-    if isinstance(exc, (TradeNotFoundError, AnalysisTripNotFoundError)):
+    if isinstance(exc, (TradeNotFoundError, AnalysisTripNotFoundError, SourceNotFoundError)):
         status = 404
     elif isinstance(exc, LedgerBusyError):
         status = 409
@@ -92,6 +92,7 @@ def create_app(
     app.include_router(trades.router)
     app.include_router(imports.router)
     app.include_router(portfolio.router)
+    app.include_router(sources.router)
     app.include_router(analyst.router)
     app.include_router(analysis.router)
     return app

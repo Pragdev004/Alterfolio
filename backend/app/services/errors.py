@@ -34,6 +34,24 @@ class CorporateActionError(LedgerError):
         )
 
 
+class InvalidPanLedgerError(LedgerError):
+    code = "invalid_pan"
+
+    def __init__(self) -> None:  # the message never contains the value that was typed
+        super().__init__("not a valid PAN (expected 10 characters: 5 letters, 4 digits, then 1 letter)")
+
+
+class SourceNotFoundError(LedgerError):
+    code = "source_not_found"
+
+    def __init__(self, what: str = "source"):
+        super().__init__(f"{what} not found")
+
+
+class InvalidSourceInputError(LedgerError):
+    code = "invalid_source_input"
+
+
 class AlreadySupersededError(LedgerError):
     code = "already_superseded"
 
