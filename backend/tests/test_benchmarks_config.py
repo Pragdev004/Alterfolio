@@ -17,9 +17,13 @@ def write(tmp_path, body):
     return p
 
 
-def test_the_shipped_file_configures_nothing():
+def test_the_shipped_file_loads_and_is_all_or_nothing():
+    """Not pinned to a value: the owner fills it (it first shipped empty). Either nothing is configured, or all three fields are valid."""
     cfg = load_benchmarks(SHIPPED)
-    assert cfg.gsec_10y_yield is None and cfg.verified_on is None and cfg.source == ""
+    if cfg.gsec_10y_yield is None:
+        assert cfg.verified_on is None and cfg.source == ""
+    else:
+        assert Decimal(0) < cfg.gsec_10y_yield < Decimal(1) and cfg.verified_on is not None and cfg.source.strip()
 
 
 def test_a_missing_file_configures_nothing(tmp_path):

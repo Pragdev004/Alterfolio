@@ -25,8 +25,9 @@ each PASS, FLAG or UNAVAILABLE with exact metrics and a plain reason; a missing 
 
 ## 2. Inputs and configuration
 - `shares_outstanding` joins the statement lines (adapter, port whitelist). Files fetched before this lack it until refetched.
-- `config/benchmarks.toml` (`gsec_10y_yield`, `benchmark_source`, `verified_on`) ships EMPTY; the loader is strict (all three or none).
-  Until the owner fills it, `earnings_yield` is UNAVAILABLE ("no verified 10-year G-Sec yield is configured"). The as-of price comes from
+- `config/benchmarks.toml` (`gsec_10y_yield`, `benchmark_source`, `verified_on`) first shipped empty; the owner filled it on 2026-12-03
+  (7.30%, `CCIL / NSE India 10Y G-Sec`, a figure the owner supplied and Claude did not verify). The loader is strict (all three or none); with an
+  empty file `earnings_yield` is UNAVAILABLE ("no verified 10-year G-Sec yield is configured"). The as-of price comes from
   the daily-bar port (`api/price_wiring.py`) and is fetched only when a benchmark is configured.
 - `services/fundamental_audit_service.py` runs the audit for the user's held ISINs (user-scoped, end of the as-of day IST), with the
   sector map, the statement store and the benchmark.
@@ -56,6 +57,6 @@ and a TCS answer was produced through the real API with citations. NOT run: the 
 Docker, any Ollama or hosted model on checklist text (the golden eval set is unchanged and passes offline).
 
 ## 6. Open items for the owner
-- Fill `config/benchmarks.toml` from a source you trust to enable the earnings-yield check.
+- Re-check the yield in `config/benchmarks.toml` when it moves; it drives the earnings-yield check.
 - Thresholds are defaults, not advice; change `Thresholds` if you disagree. Promoter pledge, auditor remarks and quarterly lines are not ingested.
 - yfinance carries about four annual years and a "Total Debt" that may include lease liabilities; the numbers are as reported by the source.
