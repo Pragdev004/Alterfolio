@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.pack_store import PackStore
+from app.api.routes import fundamentals as fundamentals_routes
 from app.api.routes import ai_settings, analysis, analyst, audit, copilot, health, imports, overview, portfolio, sources, trades
 from app.analyst.llm_openai import list_ollama_models
 from app.analyst.runtime_settings import RuntimeAISettings
@@ -122,6 +123,7 @@ def create_app(
     app.include_router(overview.router)
     app.include_router(audit.router)
     app.include_router(copilot.router)
+    app.include_router(fundamentals_routes.router)
     app.include_router(ai_settings.router)
     app.include_router(analyst.router)
     app.include_router(analysis.router)

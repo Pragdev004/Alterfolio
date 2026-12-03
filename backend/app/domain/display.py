@@ -290,3 +290,34 @@ def format_multiple(value: str | Decimal) -> str:
 def check_status_text(value: str) -> str:
     """The word for a status fact value: '0' PASS, '1' FLAG, anything else UNAVAILABLE."""
     return {CHECK_PASS: "PASS", CHECK_FLAG: "FLAG"}.get(value, "UNAVAILABLE")
+
+
+CHECKLIST_DISCLAIMER_TEXT = ("These are review triggers computed from reported statements: conventions, not a verdict on the business, "
+                             "a valuation or a forecast.")
+METRIC_LABELS = {  # name -> (label, kind); kinds: count, multiple, ratio, inr, days
+    "years_checked": ("Years checked", "count"), "loss_years": ("Years without profit", "count"),
+    "debt_to_equity": ("Debt to equity", "multiple"), "current_ratio": ("Current ratio", "multiple"),
+    "interest_coverage": ("Operating profit over interest", "multiple"), "earnings_yield": ("Earnings yield", "ratio"),
+    "benchmark_yield": ("10-year G-Sec yield", "ratio"), "latest_ratio": ("Cash from operations over profit, latest year", "ratio"),
+    "lowest_ratio": ("Cash from operations over profit, weakest year", "ratio"), "owner_earnings": ("Owner earnings", "inr"),
+    "lowest_roe": ("Return on equity, weakest year", "ratio"), "lowest_roce": ("Return on capital employed, weakest year", "ratio"),
+    "days_since_period_end": ("Days since the period ended", "days"), "revenue_growth": ("Revenue growth", "ratio"),
+    "receivables_growth": ("Receivables growth", "ratio"), "averaging_down_buys": ("Buys below your average cost", "count"),
+    "into_deterioration": ("Of those, after cash flow fell or debt rose", "count"), "holding_days": ("Days held", "days"),
+}
+
+
+def format_metric_value(name: str, value: str | Decimal | None) -> str:
+    """Display text for one checklist metric; a missing value is 'Unavailable', never 0."""
+    if value is None:
+        return UNAVAILABLE
+    kind = METRIC_LABELS.get(name, ("", "count"))[1]
+    if kind == "multiple":
+        return format_multiple(value)
+    if kind == "ratio":
+        return format_percent(value)
+    if kind == "inr":
+        return format_inr(value)
+    if kind == "days":
+        return format_plain(value) + " days"
+    return format_plain(value)
