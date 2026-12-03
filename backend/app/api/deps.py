@@ -67,15 +67,23 @@ def get_summary_service(
     )
 
 
-def get_analysis_service(request: Request, session: Session = Depends(get_session)) -> PortfolioAnalysisService:
+def _analysis_config(request: Request, session: Session, user_id: UUID):
+    """The injected config (tests), else the per-user config built from the reference files (a real run, Feature 020)."""
+    provider = request.app.state.analysis_config_provider
+    if provider is None:
+        return request.app.state.analysis_config
+    return provider(session, user_id, request.app.state.clock())
+
+
+def get_analysis_service(request: Request, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)) -> PortfolioAnalysisService:
     return PortfolioAnalysisService.for_session(
         session, provider=request.app.state.history_provider, clock=request.app.state.clock,
-        config=request.app.state.analysis_config,
+        config=_analysis_config(request, session, user_id),
     )
 
 
-def get_analysis_reader(request: Request, session: Session = Depends(get_session)) -> AnalysisReadService:
+def get_analysis_reader(request: Request, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)) -> AnalysisReadService:
     return AnalysisReadService.for_session(
         session, provider=request.app.state.history_provider, clock=request.app.state.clock,
-        config=request.app.state.analysis_config, cache=request.app.state.analysis_cache,
+        config=_analysis_config(request, session, user_id), cache=request.app.state.analysis_cache,
     )

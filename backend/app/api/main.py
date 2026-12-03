@@ -15,6 +15,7 @@ from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
 from app.providers.market.yahoo import YahooProvider
+from app.services.analysis_config_builder import ConfigProvider, load_reference
 from app.services.analysis_toml import load_ledger_actions
 from app.services.charges_config import load_charges_config
 from app.services.portfolio_analysis import AnalysisConfig
@@ -52,6 +53,7 @@ def create_app(
     analyst_llm=None,
     corporate_actions: tuple | None = None,
     charges_config=None,
+    analysis_config_provider=None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -66,6 +68,8 @@ def create_app(
             corporate_actions = load_ledger_actions(Path(settings.ledger_corporate_actions_path))
         if charges_config is None:
             charges_config = load_charges_config(Path(settings.statutory_charges_path))
+        if analysis_config is None and analysis_config_provider is None:  # a real run builds the config from the files
+            analysis_config_provider = ConfigProvider(load_reference(Path(settings.config_dir), Path(settings.reference_dir)))
     else:
         seed_user = False
 
@@ -85,6 +89,7 @@ def create_app(
     app.state.market_data = market_data or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.history_provider = history_provider or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.analysis_config = analysis_config or AnalysisConfig()
+    app.state.analysis_config_provider = analysis_config_provider  # per-user config from files; None: the static config above
     app.state.corporate_actions = tuple(corporate_actions or ())
     app.state.charges_config = charges_config  # None: no rates, so the charges view answers UNAVAILABLE
     app.state.analysis_cache = AnalysisCache()  # in process, no TTL; keyed by the ledger version (Feature 013a)

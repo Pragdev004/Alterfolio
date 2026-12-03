@@ -15,5 +15,7 @@ class Settings(BaseSettings):
     user_id: UUID = DEFAULT_USER_ID
     ledger_corporate_actions_path: str = "config/ledger_corporate_actions.toml"  # relative to the working dir (backend/)
     statutory_charges_path: str = "config/statutory_charges.toml"  # rates for the net-of-charges view (Feature 017)
+    config_dir: str = "config"  # universe and reviewed corporate-action files (Feature 020)
+    reference_dir: str = "data/reference"  # niftyindices constituent files, fetched by scripts/fetch_reference.py
     quote_stale_after_days: int = 7  # a quote older than this is reported STALE and not valued
     market_timeout_seconds: float = 3.0
