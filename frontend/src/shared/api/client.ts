@@ -34,6 +34,10 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
 export const postJson = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> =>
   send<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
 
+/** PUT or DELETE with an optional JSON body (the model picker). */
+export const sendJson = <T>(method: "PUT" | "DELETE", path: string, body?: unknown): Promise<T> =>
+  send<T>(path, body === undefined ? { method } : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
 /** POST one file as multipart form data (field `file`). */
 export function postFile<T>(path: string, file: File): Promise<T> {
   const form = new FormData();

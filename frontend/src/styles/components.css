@@ -191,3 +191,10 @@
 .subnav a.active, .subnav a[aria-current="page"] { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(34rem, 100%); overflow-y: auto; padding: var(--s-5, 1.25rem); background: var(--paper, #fbfaf7); border-left: 1px solid var(--rule, #d9d5cb); z-index: 20; }
 .inline-form label { display: inline-block; margin-right: var(--s-3, 0.75rem); }
+
+/* Feature 019: Copilot drawer tabs, prompt blocks, provider groups. */
+.tabs { display: flex; gap: var(--s-3, 0.75rem); border-bottom: 1px solid var(--rule, #d9d5cb); margin-bottom: var(--s-4, 1rem); }
+.tab { background: none; border: 0; padding: var(--s-2, 0.5rem) 0; cursor: pointer; font: inherit; }
+.tab[aria-selected="true"] { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+.prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; padding: var(--s-3, 0.75rem); border: 1px solid var(--rule, #d9d5cb); font-size: 0.85em; }
+.provider { margin: 0 0 var(--s-4, 1rem); border: 1px solid var(--rule, #d9d5cb); padding: var(--s-3, 0.75rem); }

@@ -39,3 +39,14 @@ export interface AskOut {
   attempts: number;
   answer_source: "template" | "llm";
 }
+
+export type ProvidersOut = S["ProvidersOut"];
+export type ProviderOut = S["ProviderOut"];
+export type PreviewOut = S["PreviewOut"];
+export type CopilotAnswerOut = S["CopilotAnswerOut"];
+export type PackOut = S["PackOut"];
+export type PackVerifyOut = S["PackVerifyOut"];
+export type BreakdownOut = S["BreakdownOut"];
+export type CopilotTool = "auto" | "digital_auditor" | "fundamental_researcher";
+export interface CopilotAskIn { question: string; as_of: string; tool: CopilotTool; holding_isin?: string }
+export interface BreakdownIn { kind: "holding" | "date_range" | "batch" | "cashflow"; isin?: string; from_date?: string; to_date?: string; batch_id?: string; as_of?: string }

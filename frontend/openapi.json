@@ -458,6 +458,138 @@
     "title": "BlockOut",
     "type": "object"
    },
+   "BreakdownIn": {
+    "additionalProperties": false,
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "batch_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Id"
+     },
+     "from_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Date"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "kind": {
+      "enum": [
+       "holding",
+       "date_range",
+       "batch",
+       "cashflow"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "to_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Date"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "BreakdownIn",
+    "type": "object"
+   },
+   "BreakdownOut": {
+    "properties": {
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "$ref": "#/components/schemas/CellOut"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "totals": {
+      "items": {
+       "$ref": "#/components/schemas/TotalOut"
+      },
+      "title": "Totals",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "columns",
+     "rows",
+     "totals",
+     "notes"
+    ],
+    "title": "BreakdownOut",
+    "type": "object"
+   },
    "CardLineOut": {
     "properties": {
      "label": {
@@ -529,6 +661,31 @@
      "footer"
     ],
     "title": "CardOut",
+    "type": "object"
+   },
+   "CellOut": {
+    "properties": {
+     "display": {
+      "title": "Display",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "display"
+    ],
+    "title": "CellOut",
     "type": "object"
    },
    "ChargeTotalsOut": {
@@ -814,6 +971,160 @@
     "title": "ChargesOut",
     "type": "object"
    },
+   "CitationOut": {
+    "properties": {
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "ref"
+    ],
+    "title": "CitationOut",
+    "type": "object"
+   },
+   "ConsentIn": {
+    "additionalProperties": false,
+    "properties": {
+     "agreed": {
+      "title": "Agreed",
+      "type": "boolean"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "agreed"
+    ],
+    "title": "ConsentIn",
+    "type": "object"
+   },
+   "CopilotAnswerOut": {
+    "properties": {
+     "answer_source": {
+      "enum": [
+       "template",
+       "llm"
+      ],
+      "title": "Answer Source",
+      "type": "string"
+     },
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/CitationOut"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "egress": {
+      "$ref": "#/components/schemas/EgressOut"
+     },
+     "intents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Intents",
+      "type": "array"
+     },
+     "provenance": {
+      "additionalProperties": true,
+      "title": "Provenance",
+      "type": "object"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "tool": {
+      "title": "Tool",
+      "type": "string"
+     },
+     "verified": {
+      "title": "Verified",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "text",
+     "citations",
+     "verified",
+     "as_of",
+     "attempts",
+     "answer_source",
+     "provenance",
+     "tool",
+     "intents",
+     "sources",
+     "egress"
+    ],
+    "title": "CopilotAnswerOut",
+    "type": "object"
+   },
+   "CopilotAskIn": {
+    "additionalProperties": false,
+    "properties": {
+     "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+     },
+     "holding_isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holding Isin"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "tool": {
+      "default": "auto",
+      "enum": [
+       "auto",
+       "digital_auditor",
+       "fundamental_researcher"
+      ],
+      "title": "Tool",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "as_of"
+    ],
+    "title": "CopilotAskIn",
+    "type": "object"
+   },
    "CoverageOut": {
     "properties": {
      "from_date": {
@@ -880,6 +1191,77 @@
     "title": "DateOut",
     "type": "object"
    },
+   "DocumentOut": {
+    "properties": {
+     "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "filing_date": {
+      "title": "Filing Date",
+      "type": "string"
+     },
+     "filing_date_display": {
+      "title": "Filing Date Display",
+      "type": "string"
+     },
+     "source_type": {
+      "title": "Source Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "source_type",
+     "filing_date",
+     "filing_date_display",
+     "doc_id"
+    ],
+    "title": "DocumentOut",
+    "type": "object"
+   },
+   "EgressOut": {
+    "properties": {
+     "documents_sent": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents Sent",
+      "type": "array"
+     },
+     "facts_sent": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Facts Sent",
+      "type": "array"
+     },
+     "leaves_this_computer": {
+      "title": "Leaves This Computer",
+      "type": "boolean"
+     },
+     "provider": {
+      "$ref": "#/components/schemas/ProviderInfoOut"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "leaves_this_computer",
+     "facts_sent",
+     "documents_sent",
+     "text"
+    ],
+    "title": "EgressOut",
+    "type": "object"
+   },
    "ErrorOut": {
     "properties": {
      "analysis": {
@@ -942,6 +1324,29 @@
      "trips"
     ],
     "title": "ExcludedListingOut",
+    "type": "object"
+   },
+   "FactOut": {
+    "properties": {
+     "display": {
+      "title": "Display",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "display",
+     "unit"
+    ],
+    "title": "FactOut",
     "type": "object"
    },
    "FreshnessOut": {
@@ -1619,6 +2024,22 @@
      "warning"
     ],
     "title": "ImportStatusOut",
+    "type": "object"
+   },
+   "KeyIn": {
+    "additionalProperties": false,
+    "properties": {
+     "key": {
+      "format": "password",
+      "title": "Key",
+      "type": "string",
+      "writeOnly": true
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "KeyIn",
     "type": "object"
    },
    "LimitationsOut": {
@@ -2355,6 +2776,119 @@
     "title": "PacingOut",
     "type": "object"
    },
+   "PackOut": {
+    "properties": {
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentOut"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "expires_in_minutes": {
+      "title": "Expires In Minutes",
+      "type": "integer"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/FactOut"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "instructions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Instructions",
+      "type": "array"
+     },
+     "intents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Intents",
+      "type": "array"
+     },
+     "pack_id": {
+      "title": "Pack Id",
+      "type": "string"
+     },
+     "prompt": {
+      "title": "Prompt",
+      "type": "string"
+     },
+     "tool": {
+      "title": "Tool",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pack_id",
+     "expires_in_minutes",
+     "tool",
+     "intents",
+     "facts",
+     "documents",
+     "prompt",
+     "instructions"
+    ],
+    "title": "PackOut",
+    "type": "object"
+   },
+   "PackVerifyIn": {
+    "additionalProperties": false,
+    "properties": {
+     "answer_text": {
+      "title": "Answer Text",
+      "type": "string"
+     },
+     "pack_id": {
+      "title": "Pack Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pack_id",
+     "answer_text"
+    ],
+    "title": "PackVerifyIn",
+    "type": "object"
+   },
+   "PackVerifyOut": {
+    "properties": {
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/CitationOut"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "verified": {
+      "title": "Verified",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "verified",
+     "text",
+     "problems",
+     "citations"
+    ],
+    "title": "PackVerifyOut",
+    "type": "object"
+   },
    "PickExclusionOut": {
     "properties": {
      "baseline": {
@@ -2439,6 +2973,70 @@
     "title": "PickOut",
     "type": "object"
    },
+   "PreviewOut": {
+    "properties": {
+     "consent_needed": {
+      "title": "Consent Needed",
+      "type": "boolean"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentOut"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/FactOut"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "intents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Intents",
+      "type": "array"
+     },
+     "leaves_this_computer": {
+      "title": "Leaves This Computer",
+      "type": "boolean"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "prompt": {
+      "title": "Prompt",
+      "type": "string"
+     },
+     "provider": {
+      "$ref": "#/components/schemas/ProviderInfoOut"
+     },
+     "tool": {
+      "title": "Tool",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tool",
+     "intents",
+     "provider",
+     "consent_needed",
+     "leaves_this_computer",
+     "facts",
+     "documents",
+     "prompt",
+     "notes"
+    ],
+    "title": "PreviewOut",
+    "type": "object"
+   },
    "ProfileIn": {
     "properties": {
      "label": {
@@ -2515,6 +3113,163 @@
      "supporting_metrics"
     ],
     "title": "ProfileOut",
+    "type": "object"
+   },
+   "ProviderInfoOut": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "offline",
+       "local",
+       "hosted",
+       "environment"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "provider",
+     "label",
+     "model"
+    ],
+    "title": "ProviderInfoOut",
+    "type": "object"
+   },
+   "ProviderOut": {
+    "properties": {
+     "configured": {
+      "title": "Configured",
+      "type": "boolean"
+     },
+     "consent": {
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "key_source": {
+      "anyOf": [
+       {
+        "enum": [
+         "app",
+         "environment"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key Source"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "local": {
+      "title": "Local",
+      "type": "boolean"
+     },
+     "models": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Models",
+      "type": "array"
+     },
+     "needs_consent": {
+      "title": "Needs Consent",
+      "type": "boolean"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "reachable": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reachable"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "local",
+     "configured",
+     "key_source",
+     "needs_consent",
+     "consent",
+     "reachable",
+     "models",
+     "note"
+    ],
+    "title": "ProviderOut",
+    "type": "object"
+   },
+   "ProvidersOut": {
+    "properties": {
+     "default_is_offline": {
+      "title": "Default Is Offline",
+      "type": "boolean"
+     },
+     "egress_text": {
+      "title": "Egress Text",
+      "type": "string"
+     },
+     "providers": {
+      "items": {
+       "$ref": "#/components/schemas/ProviderOut"
+      },
+      "title": "Providers",
+      "type": "array"
+     },
+     "selected": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SelectionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "selected",
+     "default_is_offline",
+     "providers",
+     "egress_text"
+    ],
+    "title": "ProvidersOut",
     "type": "object"
    },
    "QuoteOut": {
@@ -3009,6 +3764,43 @@
      "text"
     ],
     "title": "SampleOut",
+    "type": "object"
+   },
+   "SelectionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "model"
+    ],
+    "title": "SelectionIn",
+    "type": "object"
+   },
+   "SelectionOut": {
+    "properties": {
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "model"
+    ],
+    "title": "SelectionOut",
     "type": "object"
    },
    "SourceIn": {
@@ -3631,6 +4423,36 @@
      "bias_min_round_trips"
     ],
     "title": "ThresholdsOut",
+    "type": "object"
+   },
+   "TotalOut": {
+    "properties": {
+     "display": {
+      "title": "Display",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label",
+     "value",
+     "display"
+    ],
+    "title": "TotalOut",
     "type": "object"
    },
    "TradeCorrectionIn": {
@@ -4801,6 +5623,202 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/ai/consent": {
+   "post": {
+    "operationId": "consent_api_ai_consent_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Consent"
+   }
+  },
+  "/api/ai/keys/{provider}": {
+   "delete": {
+    "operationId": "delete_key_api_ai_keys__provider__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Key"
+   },
+   "put": {
+    "operationId": "put_key_api_ai_keys__provider__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Key"
+   }
+  },
+  "/api/ai/providers": {
+   "get": {
+    "operationId": "providers_api_ai_providers_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Providers"
+   }
+  },
+  "/api/ai/selection": {
+   "delete": {
+    "operationId": "clear_selection_api_ai_selection_delete",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Clear Selection"
+   },
+   "put": {
+    "operationId": "select_api_ai_selection_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SelectionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvidersOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Select"
+   }
+  },
   "/api/analysis/biases": {
    "get": {
     "operationId": "biases_api_analysis_biases_get",
@@ -5050,6 +6068,201 @@
      }
     },
     "summary": "Ask Route"
+   }
+  },
+  "/api/copilot/ask": {
+   "post": {
+    "description": "Answer with the chosen tool. Same guards as every answer (numbers, meaning, advice); the response also says what was sent.",
+    "operationId": "copilot_ask_api_copilot_ask_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CopilotAskIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CopilotAnswerOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Copilot Ask"
+   }
+  },
+  "/api/copilot/breakdown": {
+   "post": {
+    "description": "Exact Decimal breakdowns from typed parameters. No model is involved; user-scoped; `as_of` cuts by trade time.",
+    "operationId": "breakdown_api_copilot_breakdown_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BreakdownIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BreakdownOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Breakdown"
+   }
+  },
+  "/api/copilot/pack": {
+   "post": {
+    "description": "A number-locked prompt for a chat outside this app. Holds only the tool's facts and passages; the server keeps what it showed.",
+    "operationId": "make_pack_api_copilot_pack_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CopilotAskIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Make Pack"
+   }
+  },
+  "/api/copilot/pack/verify": {
+   "post": {
+    "description": "Fill the placeholders and run the same checks as every answer. No model and no network. A failure shows the raw facts.",
+    "operationId": "verify_pack_api_copilot_pack_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PackVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackVerifyOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify Pack"
+   }
+  },
+  "/api/copilot/preview": {
+   "post": {
+    "description": "What would be sent, exactly, without calling any model: the facts, the passages and the prompt text the model would receive.",
+    "operationId": "preview_api_copilot_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CopilotAskIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview"
    }
   },
   "/audit/card": {

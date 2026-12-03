@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { AskScreen } from "../features/ask/AskScreen";
+import { CopilotDrawer } from "../features/copilot/CopilotDrawer";
 import { useGShortcutsSetting } from "./preferences";
 import { useGChords } from "./useGChords";
 
@@ -54,7 +54,7 @@ export function AppShell() {
         </div>
         {copilot && (
           <aside id="copilot" className="drawer" aria-label="Copilot">
-            <AskScreen />
+            <CopilotDrawer />
           </aside>
         )}
       </div>

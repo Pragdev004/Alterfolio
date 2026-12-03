@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getJson, postFile, postJson } from "./client";
+import { getJson, postFile, postJson, sendJson } from "./client";
 import { ApiError } from "./errors";
-import type { AskOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { AskOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -113,3 +113,26 @@ export const fetchAuditCard = (): Promise<CardOut> => getJson<CardOut>("/audit/c
 
 export const useAsk = () =>
   useMutation({ mutationFn: (body: { question: string; as_of: string }) => postJson<AskOut>("/api/analyst/ask", body, AbortSignal.timeout(ASK_TIMEOUT_MS)) });
+
+
+// ---- Copilot (Feature 019). Keys go to the server once and are never kept here; nothing below stores a key. ----
+
+export const useProviders = () =>
+  useQuery({ queryKey: ["ai", "providers"], queryFn: ({ signal }) => getJson<ProvidersOut>("/api/ai/providers", {}, signal), staleTime: 5_000 });
+
+/** Every picker change returns the fresh provider list, so the cache is replaced rather than refetched. */
+function useProvidersMutation<V>(run: (v: V) => Promise<ProvidersOut>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: run, onSuccess: (data) => client.setQueryData(["ai", "providers"], data) });
+}
+export const useSelectModel = () => useProvidersMutation((v: { provider: string; model: string }) => sendJson<ProvidersOut>("PUT", "/api/ai/selection", v));
+export const useClearSelection = () => useProvidersMutation(() => sendJson<ProvidersOut>("DELETE", "/api/ai/selection"));
+export const useSaveKey = () => useProvidersMutation((v: { provider: string; key: string }) => sendJson<ProvidersOut>("PUT", `/api/ai/keys/${encodeURIComponent(v.provider)}`, { key: v.key }));
+export const useForgetKey = () => useProvidersMutation((provider: string) => sendJson<ProvidersOut>("DELETE", `/api/ai/keys/${encodeURIComponent(provider)}`));
+export const useConsent = () => useProvidersMutation((v: { provider: string; agreed: boolean }) => postJson<ProvidersOut>("/api/ai/consent", v));
+
+export const useCopilotPreview = () => useMutation({ mutationFn: (b: CopilotAskIn) => postJson<PreviewOut>("/api/copilot/preview", b) });
+export const useCopilotAsk = () => useMutation({ mutationFn: (b: CopilotAskIn) => postJson<CopilotAnswerOut>("/api/copilot/ask", b) });
+export const useMakePack = () => useMutation({ mutationFn: (b: CopilotAskIn) => postJson<PackOut>("/api/copilot/pack", b) });
+export const useVerifyPack = () => useMutation({ mutationFn: (b: { pack_id: string; answer_text: string }) => postJson<PackVerifyOut>("/api/copilot/pack/verify", b) });
+export const useBreakdown = () => useMutation({ mutationFn: (b: BreakdownIn) => postJson<BreakdownOut>("/api/copilot/breakdown", b) });
