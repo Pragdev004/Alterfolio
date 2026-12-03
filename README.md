@@ -58,4 +58,4 @@ See `CLAUDE.md` (architecture, rules, known issues), `docs/design.md`, `docs/spe
 
 To re-import tradebooks from scratch (for example after a fix): from `backend/`, with `ALTERFOLIO_DATABASE_URL` pointing at your local database,
 run `python scripts/reset_ledger.py` for a dry run that prints what would go, then `python scripts/reset_ledger.py --yes`. It deletes only the
-configured user's trades and import batches, refuses any non-local database, and is not part of the API. Then upload the oldest tradebook first.
+configured user's trades and import batches, refuses any non-local database, and is not part of the API. Then upload your tradebooks in any order.

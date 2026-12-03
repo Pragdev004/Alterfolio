@@ -4,10 +4,9 @@
    "duplicates": 6,
    "fees_taxes_provided": false,
    "file_name": "tradebook_synthetic.csv",
-   "file_sha256": "c6cc3f95faa9a7d292e9dfc7092b317b7534c55d1575626521da76678bfb41fe",
-   "import_batch_id": "6a1a79b3-665a-41b8-833b-f529ad26a349",
+   "file_sha256": "4ab3b646784c10a4f79f8519aa42c6065ae8b6b5c627e36c2c3c38fb8253f434",
+   "import_batch_id": "13b78625-633a-4374-b246-b2d72421bf3d",
    "imported": 0,
-   "quarantined_isins": [],
    "rejected": [
     {
      "code": "invalid_side",
@@ -17,7 +16,8 @@
    ],
    "rejected_text": null,
    "rejected_total": 1,
-   "total_rows": 7
+   "total_rows": 7,
+   "unmatched_sells": 0
   },
   "status": 201
  },
@@ -35,10 +35,9 @@
    "duplicates": 0,
    "fees_taxes_provided": false,
    "file_name": "tradebook_synthetic.csv",
-   "file_sha256": "c6cc3f95faa9a7d292e9dfc7092b317b7534c55d1575626521da76678bfb41fe",
-   "import_batch_id": "b91af16a-3023-4afe-927f-825bdc6bbaf8",
+   "file_sha256": "4ab3b646784c10a4f79f8519aa42c6065ae8b6b5c627e36c2c3c38fb8253f434",
+   "import_batch_id": "620baa25-d586-472e-84ca-9214f6aa26c4",
    "imported": 6,
-   "quarantined_isins": [],
    "rejected": [
     {
      "code": "invalid_side",
@@ -48,31 +47,24 @@
    ],
    "rejected_text": null,
    "rejected_total": 1,
-   "total_rows": 7
+   "total_rows": 7,
+   "unmatched_sells": 0
   },
   "status": 201
  },
- "oversell": {
+ "unmatched": {
   "body": {
    "duplicates": 0,
    "fees_taxes_provided": false,
    "file_name": "sells_first.csv",
    "file_sha256": "741cf564c2b7ee11b80840b1fd5c00f9154899270b1c4610d116a1f40c5f543c",
-   "import_batch_id": "7f8d034e-0006-4703-a5bb-6d5924608365",
-   "imported": 0,
-   "quarantined_isins": [
-    "ZZ0ALPHA0001"
-   ],
-   "rejected": [
-    {
-     "code": "oversell",
-     "message": "10.000000 of ZZ0ALPHA0001 would be sold while only 0 is held at that point (the ledger is replayed in trade-time order; if the earlier tradebook is not uploaded yet, upload it first and then re-upload this file)",
-     "row": 2
-    }
-   ],
+   "import_batch_id": "35bcad14-0f41-46c4-ad3f-003396e67417",
+   "imported": 1,
+   "rejected": [],
    "rejected_text": null,
-   "rejected_total": 1,
-   "total_rows": 1
+   "rejected_total": 0,
+   "total_rows": 1,
+   "unmatched_sells": 1
   },
   "status": 201
  }

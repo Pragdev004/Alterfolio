@@ -95,6 +95,6 @@ def upload(key, client, content: bytes, name="tradebook.csv"):
 client = TestClient(scenario_app("empty"))
 upload("ok", client, (FIX / "tradebook_synthetic.csv").read_bytes(), "tradebook_synthetic.csv")
 upload("duplicate", client, (FIX / "tradebook_synthetic.csv").read_bytes(), "tradebook_synthetic.csv")
-upload("oversell", TestClient(scenario_app("empty")), SELL_ONLY.encode(), "sells_first.csv")
+upload("unmatched", TestClient(scenario_app("empty")), SELL_ONLY.encode(), "sells_first.csv")
 upload("invalid", TestClient(scenario_app("empty")), b"this is not a tradebook\n", "notes.csv")
 write(OUT / "imports.json", uploads)

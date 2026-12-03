@@ -792,13 +792,6 @@
       "title": "Imported",
       "type": "integer"
      },
-     "quarantined_isins": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Quarantined Isins",
-      "type": "array"
-     },
      "rejected": {
       "items": {
        "$ref": "#/components/schemas/RejectedRowOut"
@@ -824,6 +817,10 @@
      "total_rows": {
       "title": "Total Rows",
       "type": "integer"
+     },
+     "unmatched_sells": {
+      "title": "Unmatched Sells",
+      "type": "integer"
      }
     },
     "required": [
@@ -835,7 +832,7 @@
      "duplicates",
      "rejected_total",
      "rejected",
-     "quarantined_isins",
+     "unmatched_sells",
      "fees_taxes_provided"
     ],
     "title": "ImportResultOut",

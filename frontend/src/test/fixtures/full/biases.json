@@ -171,31 +171,31 @@
    {
     "display": "1",
     "name": "chase_buys",
-    "unit": "unitless",
+    "unit": "count",
     "value": "1"
    },
    {
     "display": "14",
     "name": "closed_round_trips",
-    "unit": "unitless",
+    "unit": "count",
     "value": "14"
    },
    {
     "display": "14",
     "name": "eligible_buys",
-    "unit": "unitless",
+    "unit": "count",
     "value": "14"
    },
    {
-    "display": "0",
+    "display": "0.00 pp",
     "name": "pgr_minus_plr",
-    "unit": "unitless",
+    "unit": "percentage_points",
     "value": "0"
    },
    {
     "display": "14",
     "name": "short_term_round_trips",
-    "unit": "unitless",
+    "unit": "count",
     "value": "14"
    }
   ],

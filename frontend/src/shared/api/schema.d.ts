@@ -517,8 +517,6 @@ export interface components {
             import_batch_id: string;
             /** Imported */
             imported: number;
-            /** Quarantined Isins */
-            quarantined_isins: string[];
             /** Rejected */
             rejected: components["schemas"]["RejectedRowOut"][];
             /** Rejected Text */
@@ -527,6 +525,8 @@ export interface components {
             rejected_total: number;
             /** Total Rows */
             total_rows: number;
+            /** Unmatched Sells */
+            unmatched_sells: number;
         };
         /**
          * ImportStatusOut

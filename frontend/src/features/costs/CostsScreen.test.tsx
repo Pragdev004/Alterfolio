@@ -36,13 +36,14 @@ describe("Costs", () => {
     expect(row).toHaveTextContent("This habit's cost has no separate fee part.");
   });
 
-  it("shows the archetype as a status code and its metrics labelled unitless", async () => {
+  it("shows the archetype as a status code and each metric with its declared unit", async () => {
     serve("full");
     renderApp("/costs");
     const section = (await screen.findByRole("heading", { name: "Habit profile" })).closest("section")!;
     expect(within(section).getByText("CHURNER")).toHaveClass("code");
     const metrics = scenarios.full.biases.profile.supporting_metrics;
-    expect(within(section).getAllByText("(unitless)")).toHaveLength(metrics.length);
+    expect(within(section).getAllByText("(count)").length + within(section).getAllByText("(percentage points)").length).toBe(metrics.length);
+    expect(metrics.some((m) => m.unit === "unitless")).toBe(false);
     expect(section).toHaveTextContent(metrics[0]!.display);
   });
 

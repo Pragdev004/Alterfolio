@@ -26,8 +26,8 @@ const KNOWN: Record<string, ErrorCopy> = {
   ledger_busy: { title: "Your ledger is busy.", body: "Another change is in progress. Try again in a moment.", retry: true },
   invalid_import_file: { title: "That file could not be read.", body: "Check that it is a Zerodha tradebook CSV.", retry: false },
   oversell: {
-    title: "A sell has no earlier buy.",
-    body: "Upload your oldest tradebook first, then the newer ones.",
+    title: "That sell is more than you held at that time.",
+    body: "Check the quantity and the date. Typed trades must match what you held.",
     retry: false,
   },
 };

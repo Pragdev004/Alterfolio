@@ -70,8 +70,8 @@ definition rows. Every screen opens with the **chart header**: `Chart prepared 3
 - **Ask the analyst:** a plain form (question, as-of), the answer as prose with citation chips that link to the fact in the other
   screens; labels `Template answer` / `Unverified: showing the raw facts`; a failed call collapses to one line, "Analyst
   offline — your numbers are still here", and every other screen stays interactive.
-- **Upload:** file input, the sentence "Upload your oldest tradebook first.", then the result as a ruled summary and the rejected
-  rows as a table (line, code, message). `oversell` explains the order rule in plain words.
+- **Upload:** file input, the sentence "Upload your tradebooks in any order.", then the result as a ruled summary and the rejected
+  rows as a table (line, code, message). An unmatched-sell note explains in plain words that those sells were kept and flagged.
 - **Position of meaning:** primary action is one filled ink button per screen; links are underlined; no icon-only controls.
 
 ### Unavailable, partial, too few

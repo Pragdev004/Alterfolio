@@ -16,9 +16,9 @@ async function pick(file: File) {
 const importNow = () => userEvent.click(screen.getByRole("button", { name: "Import tradebook" }));
 
 describe("Upload", () => {
-  it("opens with the oldest-tradebook-first sentence and a disabled button", () => {
+  it("opens with the any-order sentence and a disabled button", () => {
     renderApp("/upload");
-    expect(screen.getByText("Upload your oldest tradebook first.")).toBeInTheDocument();
+    expect(screen.getByText("Upload your tradebooks in any order.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import tradebook" })).toBeDisabled();
   });
 
@@ -80,15 +80,24 @@ describe("Upload", () => {
     expect(screen.queryByRole("table", { name: /Rejected rows/ })).toBeNull();
   });
 
-  it("explains oversell in plain words and lists the set-aside ISIN", async () => {
-    serveImport("oversell");
+  it("keeps a sell with no earlier buy, says so in plain words, and rejects nothing", async () => {
+    serveImport("unmatched");
     renderApp("/upload");
     await pick(csv("sells_first.csv"));
     await importNow();
-    expect(await screen.findByText("A sell in this file has no earlier buy.")).toBeInTheDocument();
-    expect(screen.getByText("Upload your oldest tradebook first, then upload this one again.")).toBeInTheDocument();
-    expect(screen.getAllByText(/ZZ0ALPHA0001/).length).toBeGreaterThan(0);
-    expect(screen.getByText("oversell")).toBeInTheDocument();
+    expect(await screen.findByText("A sell in your tradebooks has no earlier buy yet.")).toBeInTheDocument();
+    expect(screen.getByText("Upload the older tradebook, in any order, and they are matched automatically.")).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Sells with no earlier buy yet" }).closest("tr")).toHaveTextContent("1");
+    expect(screen.queryByRole("table", { name: /Rejected rows/ })).toBeNull();
+  });
+
+  it("an upload with no unmatched sells shows no unmatched note", async () => {
+    serveImport("ok");
+    renderApp("/upload");
+    await pick(csv());
+    await importNow();
+    await screen.findByRole("heading", { name: /Import result/ });
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("a file the server cannot read shows its message and keeps the file selected", async () => {

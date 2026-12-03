@@ -5,7 +5,7 @@ Reads: `CLAUDE.md`, `README.md`, specs 006-011, 013a, `backend/app/api/`.
 
 ## Context rules (fixed, from the owner)
 - Numbers shown to the user go through the backend display formatter. Never format money or percentages in the frontend.
-- The user uploads their oldest tradebook first (import is order-aware).
+- The user uploads tradebooks in any order (016: every valid row is stored; an unmatched sell is flagged).
 - Any "alternatives" label must say these are same-sector or same-universe alternatives, never a prediction.
 
 ## 1. Goal
@@ -28,7 +28,7 @@ Every Decimal/ratio in a response has a server display string (013a section 4): 
 | Endpoint | Used by | Notes |
 | --- | --- | --- |
 | `GET /health` | all | network failure vs 5xx are distinct messages |
-| `POST /imports/tradebook` multipart `file` | S1 | 201 counts, first 200 `rejected` rows, `quarantined_isins`, `fees_taxes_provided`; 422 `invalid_import_file`/`oversell`; 409 `ledger_busy` |
+| `POST /imports/tradebook` multipart `file` | S1 | 201 counts, first 200 `rejected` rows, `unmatched_sells`, `fees_taxes_provided`; 422 `invalid_import_file`; 409 `ledger_busy` |
 | `GET /portfolio/holdings` | S6 | holdings with `*_display` fields |
 | `GET /portfolio/summary` | S6 | `valuation_status`/`valuation_text`, per-holding `quote_status`; totals null when partial |
 | `GET /trades`, `/trades/{id}` | S6 (read only) | trade list drill-down, `*_display` fields |
@@ -43,9 +43,9 @@ Not used: `POST /trades`, `/trades/{id}/correct`, `/trades/{id}/void` (manual en
 ## 4. Screens
 S1 Upload tradebook
 - Choose CSV, show name and size, reject > 2 MiB client-side (server still enforces). Show before upload: "Upload your
-  oldest tradebook first." After 201: counts, rejected rows (line, code, message), quarantined ISINs, and if
+  tradebooks in any order." After 201: counts, rejected rows (line, code, message), the unmatched-sell count, and if
   `fees_taxes_provided` is false say charges are unknown, not zero.
-- On `oversell`: explain a sell had no earlier buy; upload the earlier tradebook first. Keep the file selected on failure.
+- When `unmatched_sells` > 0: explain the sells were kept, their cost is unknown, and the older tradebook resolves them. Keep the file selected on failure.
 S2 Trip list
 - Default `as_of` = `latest_sealed_as_of` from `/meta`, shown and changeable (date must be before today; the server decides).
 - One row per trip: listing, open and close dates, actual return (display, "fees excluded"), luck status or reason. Gated

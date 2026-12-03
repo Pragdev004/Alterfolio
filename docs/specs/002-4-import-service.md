@@ -1,6 +1,7 @@
 # Spec 002-4: Tradebook import service
 
-Status: delivered (Step 5), service only: no route, schemas or API mapping yet. Plan: `002-zerodha-tradebook-import.md`,
+Status: delivered (Step 5); the oversell check, ISIN quarantine and `after_oversell` below are SUPERSEDED by Feature 016
+(`docs/specs/016-order-independent-import.md`, implemented): every valid row is stored and unmatched sells are counted. Service only: no route, schemas or API mapping yet. Plan: `002-zerodha-tradebook-import.md`,
 `002a-decisions.md` (OPEN-6, 7, 10, 11), `002b-schema-api-tests.md`. Code: `backend/app/services/tradebook_import.py`. Tests:
 `tests/test_tradebook_import.py` plus additions in `test_holdings`, `test_trade_repository`, `test_ledger_service`,
 `test_import_boundaries`, `test_postgres_integration` (live only).

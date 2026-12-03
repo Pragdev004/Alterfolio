@@ -8,7 +8,7 @@ test("upload, then trips, then a trip, and an Unavailable value shows the word a
   await mockApi(page, { imported: false });
 
   await page.goto("/upload");
-  await expect(page.getByText("Upload your oldest tradebook first.")).toBeVisible();
+  await expect(page.getByText("Upload your tradebooks in any order.")).toBeVisible();
   await page.getByLabel("Tradebook CSV").setInputFiles({ name: "tradebook.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") });
   await page.getByRole("button", { name: "Import tradebook" }).click();
   await expect(page.getByRole("heading", { name: /Import result/ })).toBeVisible();

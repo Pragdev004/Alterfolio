@@ -88,7 +88,7 @@ export function CostsScreen() {
               {d.profile.supporting_metrics.length > 0 && (
                 <dl className="facts">
                   {d.profile.supporting_metrics.map((m) => (
-                    <div key={m.name}><dt>{m.name.replaceAll("_", " ")}</dt><dd>{m.display}<span className="sub-fig reason"> ({m.unit})</span></dd></div>
+                    <div key={m.name}><dt>{m.name.replaceAll("_", " ")}</dt><dd>{m.display}<span className="sub-fig reason"> ({m.unit.replaceAll("_", " ")})</span></dd></div>
                   ))}
                 </dl>
               )}

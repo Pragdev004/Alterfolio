@@ -1,30 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ApiError } from "../../shared/api/errors";
 import { useImportStatus, useImportTradebook } from "../../shared/api/queries";
 import type { ImportResult } from "../../shared/api/types";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { ErrorState } from "../../shared/ui/States";
 
 const MAX_BYTES = 2 * 1024 * 1024; // the server enforces the same limit while streaming
-const OVERSELL = new Set(["oversell", "after_oversell"]);
 
-function OversellNote() {
+function UnmatchedNote({ count }: { count: number }) {
   return (
     <div className="state" role="note">
-      <h2>A sell in this file has no earlier buy.</h2>
+      <h2>{count === 1 ? "A sell in your tradebooks has no earlier buy yet." : "Some sells in your tradebooks have no earlier buy yet."}</h2>
       <p>
-        Your ledger is long-only, so a sell can only be recorded after the buy it closes. The file was checked against everything you
-        have already uploaded and those rows were left out.
+        They were kept, not rejected. Their cost is unknown, so the trips and figures that depend on them are left out, and nothing is
+        guessed. Your holdings never go below zero.
       </p>
-      <p>Upload your oldest tradebook first, then upload this one again.</p>
+      <p>Upload the older tradebook, in any order, and they are matched automatically.</p>
     </div>
   );
 }
 
 function Summary({ result }: { result: ImportResult }) {
-  const oversold = result.rejected.some((r) => OVERSELL.has(r.code));
   return (
     <section className="sec" aria-labelledby="h-result">
       <h2 id="h-result">Import result<span className="h-sub">{result.file_name}</span></h2>
@@ -36,9 +33,10 @@ function Summary({ result }: { result: ImportResult }) {
             <tr role="row"><th role="rowheader" scope="row">Imported</th><td role="cell" className="n">{result.imported}</td></tr>
             <tr role="row"><th role="rowheader" scope="row">Already imported</th><td role="cell" className="n">{result.duplicates}</td></tr>
             <tr role="row"><th role="rowheader" scope="row">Rejected</th><td role="cell" className="n">{result.rejected_total}</td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Sells with no earlier buy yet</th><td role="cell" className="n">{result.unmatched_sells}</td></tr>
           </tbody>
         </table>
-        {oversold && <OversellNote />}
+        {result.unmatched_sells > 0 && <UnmatchedNote count={result.unmatched_sells} />}
         {result.rejected.length > 0 && (
           <table role="table" style={{ marginTop: "var(--s-5)" }}>
             <caption>
@@ -64,9 +62,6 @@ function Summary({ result }: { result: ImportResult }) {
         <h3>Read with care</h3>
         <ul>
           <li>{result.fees_taxes_provided ? "Fees and taxes were provided in this file." : "Charges are unknown, not zero: this file has no fees or taxes, so none are assumed."}</li>
-          {result.quarantined_isins.length > 0 && (
-            <li><b>Set aside:</b> {result.quarantined_isins.join(", ")}. Later rows for these ISINs were not imported until the earlier buys exist.</li>
-          )}
         </ul>
       </aside>
     </section>
@@ -82,7 +77,10 @@ function PreviousUploads() {
     <section className="sec" id="previous" aria-labelledby="h-previous">
       <h2 id="h-previous">Previous uploads<span className="h-sub">{status.data?.warning ?? "No rows were rejected."}</span></h2>
       <table role="table">
-        <caption>Newest first. The rows that were rejected are listed only in the result shown right after an upload.</caption>
+        <caption>
+          Newest first. The rows that were rejected are listed only in the result shown right after an upload. Rows rejected by an
+          older version of the importer were not stored: upload the original file again to recover them.
+        </caption>
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">File</th><th role="columnheader" scope="col">Uploaded</th><th role="columnheader" scope="col" className="n">Rows</th>
@@ -123,12 +121,11 @@ export function UploadScreen() {
     e.preventDefault();
     if (file && !tooBig) upload.mutate(file);
   };
-  const oversellError = upload.error instanceof ApiError && upload.error.code === "oversell";
 
   return (
     <>
       <div className="title"><h1>Upload</h1><span className="sub">Add a Zerodha tradebook CSV</span></div>
-      <p className="lede"><strong>Upload your oldest tradebook first.</strong> A sell is only accepted after the buy it closes, so older files go in before newer ones.</p>
+      <p className="lede"><strong>Upload your tradebooks in any order.</strong> Anything that cannot be matched yet is kept and flagged.</p>
 
       <form onSubmit={submit} aria-label="Upload a tradebook">
         <p>
@@ -136,7 +133,7 @@ export function UploadScreen() {
           <input id="tradebook" ref={input} type="file" accept=".csv,text/csv" disabled={upload.isPending} onChange={(e) => choose(e.target.files?.[0] ?? null)} />
         </p>
         {file && <p className="strip-note">Selected: {file.name} · {file.size} bytes</p>}
-        {tooBig && <p role="alert">This file is larger than 2 MiB, which is the most the server accepts. Split it by period and upload the older part first.</p>}
+        {tooBig && <p role="alert">This file is larger than 2 MiB, which is the most the server accepts. Split it by period and upload the parts one at a time.</p>}
         <p style={{ marginTop: "var(--s-4)" }}>
           <button type="submit" className="btn" disabled={!file || tooBig || upload.isPending}>{upload.isPending ? "Importing…" : "Import tradebook"}</button>
         </p>
@@ -144,9 +141,7 @@ export function UploadScreen() {
       {upload.isPending && <p role="status" className="strip-note">Importing…</p>}
 
       {upload.isError && (
-        <ErrorState error={upload.error} onRetry={() => file && upload.mutate(file)}>
-          {oversellError && <OversellNote />}
-        </ErrorState>
+        <ErrorState error={upload.error} onRetry={() => file && upload.mutate(file)} />
       )}
       {upload.isSuccess && <Summary result={upload.data} />}
       <PreviousUploads />

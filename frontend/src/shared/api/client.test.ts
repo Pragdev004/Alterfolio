@@ -45,7 +45,7 @@ describe("getJson", () => {
 describe("errorCopy", () => {
   it("maps known codes to plain language", () => {
     expect(errorCopy(new ApiError("client", 422, "as_of_not_sealed", "")).title).toBe("Data for that date isn't final yet.");
-    expect(errorCopy(new ApiError("client", 422, "oversell", "")).body).toContain("Upload your oldest tradebook first");
+    expect(errorCopy(new ApiError("client", 422, "oversell", "")).body).toContain("Typed trades must match what you held");
     expect(errorCopy(new ApiError("client", 409, "ledger_busy", "")).retry).toBe(true);
   });
   it("shows the server's message for an unknown 4xx", () => {

@@ -24,7 +24,7 @@ samples say "X of N trips needed"; luck results are labelled heuristic; alternat
 never predictions.
 
 ## Operating Context
-Single local user. Tradebooks are uploaded oldest first. Analysis runs for a sealed as-of day (yesterday IST at the latest).
+Single local user. Tradebooks can be uploaded in any order; a sell with no earlier buy yet is kept and flagged. Analysis runs for a sealed as-of day (yesterday IST at the latest).
 The backend formats every number; the frontend renders `display` strings and never formats or computes.
 
 ## Capabilities and Constraints
