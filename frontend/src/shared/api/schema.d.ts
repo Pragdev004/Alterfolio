@@ -445,6 +445,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sources/cas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Cas
+         * @description The newest imported statement, each holding flagged when the ledger already holds that ISIN.
+         */
+        get: operations["latest_cas_sources_cas_get"];
+        put?: never;
+        /**
+         * Import Cas
+         * @description Import a CAS PDF. The password unlocks it once and is dropped: never stored, logged or echoed. Only the masked PAN is kept.
+         */
+        post: operations["import_cas_sources_cas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sources/profiles": {
         parameters: {
             query?: never;
@@ -684,6 +708,16 @@ export interface components {
             /** Trip Ids */
             trip_ids: string[];
         };
+        /** Body_import_cas_sources_cas_post */
+        Body_import_cas_sources_cas_post: {
+            /** File */
+            file: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
         /** BreakdownIn */
         BreakdownIn: {
             /** As Of */
@@ -740,6 +774,67 @@ export interface components {
             lines: components["schemas"]["CardLineOut"][];
             /** Title */
             title: string;
+        };
+        /** CasHoldingOut */
+        CasHoldingOut: {
+            /** In Ledger */
+            in_ledger: boolean;
+            /** Isin */
+            isin: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Overlap Text */
+            overlap_text: string;
+            /** Price */
+            price: string | null;
+            /** Price Display */
+            price_display: string;
+            /** Quantity */
+            quantity: string;
+            /** Quantity Display */
+            quantity_display: string;
+            /** Value */
+            value: string;
+            /** Value Display */
+            value_display: string;
+        };
+        /** CasLatestOut */
+        CasLatestOut: {
+            /** Empty Text */
+            empty_text: string;
+            snapshot: components["schemas"]["CasSnapshotOut"] | null;
+        };
+        /** CasSnapshotOut */
+        CasSnapshotOut: {
+            /** Freshness Text */
+            freshness_text: string;
+            /** Holdings */
+            holdings: components["schemas"]["CasHoldingOut"][];
+            /** Id */
+            id: string;
+            /** Not In Ledger Display */
+            not_in_ledger_display: string;
+            /** Not In Ledger Value */
+            not_in_ledger_value: string;
+            /** Overlap Count */
+            overlap_count: number;
+            /** Pan Masked */
+            pan_masked: string | null;
+            /** Period Display */
+            period_display: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Source Label */
+            source_label: string;
+            /** Total Note */
+            total_note: string;
+            /** Warning Count */
+            warning_count: number;
         };
         /** CellOut */
         CellOut: {
@@ -3018,6 +3113,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_cas_sources_cas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasLatestOut"];
+                };
+            };
+        };
+    };
+    import_cas_sources_cas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_cas_sources_cas_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasLatestOut"];
                 };
             };
             /** @description Validation Error */

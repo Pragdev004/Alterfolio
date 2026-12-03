@@ -458,6 +458,27 @@
     "title": "BlockOut",
     "type": "object"
    },
+   "Body_import_cas_sources_cas_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     },
+     "password": {
+      "format": "password",
+      "title": "Password",
+      "type": "string",
+      "writeOnly": true
+     }
+    },
+    "required": [
+     "file",
+     "password"
+    ],
+    "title": "Body_import_cas_sources_cas_post",
+    "type": "object"
+   },
    "BreakdownIn": {
     "additionalProperties": false,
     "properties": {
@@ -661,6 +682,179 @@
      "footer"
     ],
     "title": "CardOut",
+    "type": "object"
+   },
+   "CasHoldingOut": {
+    "properties": {
+     "in_ledger": {
+      "title": "In Ledger",
+      "type": "boolean"
+     },
+     "isin": {
+      "title": "Isin",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "overlap_text": {
+      "title": "Overlap Text",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     },
+     "price_display": {
+      "title": "Price Display",
+      "type": "string"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "string"
+     },
+     "quantity_display": {
+      "title": "Quantity Display",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     },
+     "value_display": {
+      "title": "Value Display",
+      "type": "string"
+     }
+    },
+    "required": [
+     "isin",
+     "name",
+     "kind",
+     "quantity",
+     "quantity_display",
+     "price",
+     "price_display",
+     "value",
+     "value_display",
+     "in_ledger",
+     "overlap_text"
+    ],
+    "title": "CasHoldingOut",
+    "type": "object"
+   },
+   "CasLatestOut": {
+    "properties": {
+     "empty_text": {
+      "title": "Empty Text",
+      "type": "string"
+     },
+     "snapshot": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CasSnapshotOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "snapshot",
+     "empty_text"
+    ],
+    "title": "CasLatestOut",
+    "type": "object"
+   },
+   "CasSnapshotOut": {
+    "properties": {
+     "freshness_text": {
+      "title": "Freshness Text",
+      "type": "string"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/CasHoldingOut"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "not_in_ledger_display": {
+      "title": "Not In Ledger Display",
+      "type": "string"
+     },
+     "not_in_ledger_value": {
+      "title": "Not In Ledger Value",
+      "type": "string"
+     },
+     "overlap_count": {
+      "title": "Overlap Count",
+      "type": "integer"
+     },
+     "pan_masked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pan Masked"
+     },
+     "period_display": {
+      "title": "Period Display",
+      "type": "string"
+     },
+     "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+     },
+     "source_label": {
+      "title": "Source Label",
+      "type": "string"
+     },
+     "total_note": {
+      "title": "Total Note",
+      "type": "string"
+     },
+     "warning_count": {
+      "title": "Warning Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "source_label",
+     "period_display",
+     "pan_masked",
+     "recorded_at",
+     "freshness_text",
+     "warning_count",
+     "holdings",
+     "not_in_ledger_value",
+     "not_in_ledger_display",
+     "overlap_count",
+     "total_note"
+    ],
+    "title": "CasSnapshotOut",
     "type": "object"
    },
    "CellOut": {
@@ -6652,6 +6846,62 @@
      }
     },
     "summary": "Create Source"
+   }
+  },
+  "/sources/cas": {
+   "get": {
+    "description": "The newest imported statement, each holding flagged when the ledger already holds that ISIN.",
+    "operationId": "latest_cas_sources_cas_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CasLatestOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Latest Cas"
+   },
+   "post": {
+    "description": "Import a CAS PDF. The password unlocks it once and is dropped: never stored, logged or echoed. Only the masked PAN is kept.",
+    "operationId": "import_cas_sources_cas_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_import_cas_sources_cas_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CasLatestOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Cas"
    }
   },
   "/sources/profiles": {

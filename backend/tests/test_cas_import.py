@@ -1,7 +1,7 @@
 """Feature 020 step 4: CAS import. Parser behind a port; password never kept; masked PAN only; holdings deduplicated by ISIN."""
 
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal as D
 from uuid import uuid4
 
@@ -43,8 +43,14 @@ class FakeParser:
         return self.result
 
 
+def ticking_clock():
+    """Each call is one second later, so two imports never share a recorded_at (the newest statement is then unambiguous)."""
+    ticks = iter(range(10_000))
+    return lambda: NOW + timedelta(seconds=next(ticks))
+
+
 def client_for(engine, parser, user=USER_A):
-    app = create_app(session_factory=sessionmaker(engine, expire_on_commit=False), settings=Settings(user_id=user), clock=lambda: NOW,
+    app = create_app(session_factory=sessionmaker(engine, expire_on_commit=False), settings=Settings(user_id=user), clock=ticking_clock(),
                      cas_parser=parser)
     return TestClient(app)
 

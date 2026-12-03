@@ -45,6 +45,14 @@ export function postFile<T>(path: string, file: File): Promise<T> {
   return send<T>(path, { method: "POST", body: form });
 }
 
+/** POST a file plus text fields as multipart form data (the CAS statement and its unlock password). */
+export function postForm<T>(path: string, file: File, fields: Record<string, string>): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  return send<T>(path, { method: "POST", body: form });
+}
+
 /** GET a JSON body. Network failure, 4xx and 5xx become distinct ApiError kinds; the user is the server's local user. */
 export async function getJson<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
   const query = new URLSearchParams();

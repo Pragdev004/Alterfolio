@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getJson, postFile, postJson, sendJson } from "./client";
+import { getJson, postFile, postForm, postJson, sendJson } from "./client";
 import { ApiError } from "./errors";
-import type { AskOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { AskOut, CasLatestOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -136,3 +136,16 @@ export const useCopilotAsk = () => useMutation({ mutationFn: (b: CopilotAskIn) =
 export const useMakePack = () => useMutation({ mutationFn: (b: CopilotAskIn) => postJson<PackOut>("/api/copilot/pack", b) });
 export const useVerifyPack = () => useMutation({ mutationFn: (b: { pack_id: string; answer_text: string }) => postJson<PackVerifyOut>("/api/copilot/pack/verify", b) });
 export const useBreakdown = () => useMutation({ mutationFn: (b: BreakdownIn) => postJson<BreakdownOut>("/api/copilot/breakdown", b) });
+
+
+// ---- CAS statement import (Feature 020). The password goes to the server once; it is never stored or kept in query state. ----
+
+export const useCas = () => useQuery({ queryKey: ["sources", "cas"], queryFn: ({ signal }) => getJson<CasLatestOut>("/sources/cas", {}, signal), staleTime: 60_000 });
+
+export function useImportCas() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { file: File; password: string }) => postForm<CasLatestOut>("/sources/cas", v.file, { password: v.password }),
+    onSuccess: (data) => { client.setQueryData(["sources", "cas"], data); void client.invalidateQueries({ queryKey: ["overview"] }); },
+  });
+}

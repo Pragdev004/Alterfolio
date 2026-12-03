@@ -35,6 +35,7 @@ export function serve(name: ScenarioName, seen: Seen = { asOf: [] }): Seen {
     http.get("*/imports/status", () => HttpResponse.json(s.status ?? noRejections)),
     http.get("*/overview", () => HttpResponse.json(name === "valued" ? recordedOverview.valued : recordedOverview.empty)),
     http.get("*/sources", () => HttpResponse.json([])),
+    http.get("*/sources/cas", () => HttpResponse.json({ snapshot: null, empty_text: "No CAS statement imported yet. Upload one from CAMS, KFintech, NSDL or CDSL." })),
     http.get("*/audit/card", () => HttpResponse.json(recordedCard)),
   );
   return seen;

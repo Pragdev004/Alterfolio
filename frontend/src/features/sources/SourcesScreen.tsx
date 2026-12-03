@@ -7,6 +7,7 @@ import type { SourceOut, SourceProfile } from "../../shared/api/types";
 import { Unavailable } from "../../shared/ui/Figure";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/States";
+import { CasPanel } from "./CasPanel";
 
 const KINDS = [["BROKER", "Broker"], ["DEMAT", "Demat"], ["BANK", "Bank or cash"], ["LOAN", "Loan"], ["CREDIT", "Credit card"]] as const;
 
@@ -131,6 +132,7 @@ export function SourcesScreen() {
           </div>
         </section>
       ))}
+      <CasPanel />
       <section className="sec" aria-labelledby="h-add">
         <h2 id="h-add">Add</h2>
         <div><AddProfile />{profiles.length > 0 && <AddSource profiles={profiles} />}</div>
