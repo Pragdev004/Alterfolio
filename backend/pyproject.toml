@@ -29,6 +29,16 @@ dev = [
     "pytest>=8",
     "uvicorn>=0.30",
 ]
+# Feature 020: ingestion and CAS parsing. Optional: tests and the API run without them. Pins: constraints-ingest.txt.
+# jugaad-data is public domain ("YOLO" licence text), used by scripts only. Install: pip install -c constraints.txt -e ".[ingest,cas]"
+ingest = [
+    "jugaad-data==0.37.4",
+    "yfinance==1.8.0",
+]
+cas = [
+    "casparser==1.4.1",
+    "casparser-isin==2026.6.9",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

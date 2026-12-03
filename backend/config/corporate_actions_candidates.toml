@@ -1,0 +1,89 @@
+# Corporate-action CANDIDATES fetched from a public source. NOT APPLIED to any holding.
+# To apply one, copy it into ledger_corporate_actions.toml as an [[action]] (isin, ex_date, kind, multiplier) after checking it
+# against the exchange announcement. Demergers and mergers cannot be represented and are listed under [[review]] only.
+# 4 candidate(s), 5 review item(s), 261 record(s) that do not change quantity.
+
+[[candidate]]
+isin = "INE002A01018"
+symbol = "RELIANCE"
+ex_date = "2024-10-28"
+kind = "bonus"
+multiplier = "2"
+subject = "Bonus 1:1"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[candidate]]
+isin = "INE075A01022"
+symbol = "WIPRO"
+ex_date = "2024-12-03"
+kind = "bonus"
+multiplier = "2"
+subject = "Bonus 1:1"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[candidate]]
+isin = "INE118H01025"
+symbol = "BSE"
+ex_date = "2022-03-21"
+kind = "bonus"
+multiplier = "3"
+subject = "Bonus 2:1"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[candidate]]
+isin = "INE118H01025"
+symbol = "BSE"
+ex_date = "2025-05-23"
+kind = "bonus"
+multiplier = "3"
+subject = "Bonus 2:1"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[review]]
+isin = "INE002A01018"
+symbol = "RELIANCE"
+ex_date = "2023-07-20"
+subject = "Demerger"
+reason = "structural action: cannot be derived from the ledger; review by hand"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[review]]
+isin = "INE030A01027"
+symbol = "HINDUNILVR"
+ex_date = "2025-12-05"
+subject = "Demerger"
+reason = "structural action: cannot be derived from the ledger; review by hand"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[review]]
+isin = "INE154A01025"
+symbol = "ITC"
+ex_date = "2025-01-06"
+subject = "Demerger"
+reason = "structural action: cannot be derived from the ledger; review by hand"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[review]]
+isin = "INE155A01022"
+symbol = "TMPV"
+ex_date = "2025-10-14"
+subject = "Demerger"
+reason = "structural action: cannot be derived from the ledger; review by hand"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
+
+[[review]]
+isin = "INE752E01010"
+symbol = "POWERGRID"
+ex_date = "2023-09-12"
+subject = "Bonus 1:3"
+reason = "ratio 4/3 is not an exact decimal multiplier; review by hand"
+source = "nse:corporate-actions via jugaad-data"
+fetched_at = "2026-12-03T10:16:11.173089+00:00"
