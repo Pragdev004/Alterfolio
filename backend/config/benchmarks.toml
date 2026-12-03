@@ -1,0 +1,6 @@
+# Benchmark yield for the Graham earnings-yield check (Feature 021). Ships EMPTY: nothing is assumed.
+# Fill all three, quoted, from a source you trust (for example the RBI or CCIL 10-year G-Sec yield), then the check is applied.
+# gsec_10y_yield is a ratio: 6.8% is "0.068".
+gsec_10y_yield = ""
+benchmark_source = ""
+verified_on = ""

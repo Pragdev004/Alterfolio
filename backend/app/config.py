@@ -18,5 +18,6 @@ class Settings(BaseSettings):
     config_dir: str = "config"  # universe and reviewed corporate-action files (Feature 020)
     reference_dir: str = "data/reference"  # niftyindices constituent files, fetched by scripts/fetch_reference.py
     fundamentals_dir: str = "data/reference/fundamentals"  # statement records written by scripts/fetch_fundamentals.py (Feature 020)
+    benchmarks_path: str = "config/benchmarks.toml"  # 10-year G-Sec yield for the earnings-yield check (Feature 021)
     quote_stale_after_days: int = 7  # a quote older than this is reported STALE and not valued
     market_timeout_seconds: float = 3.0

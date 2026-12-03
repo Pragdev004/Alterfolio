@@ -37,3 +37,4 @@ counts in its spec and plan are historical.
 Rules for these files: Markdown under 200 lines; no real tradebook data, symbols, ids or prices; update the matching spec
 in the same change as the code.
 | `020-live-data-cas-fundamentals.md` | Live reference data, CAS import, cited fundamentals, live verification | Implemented (Docker, Ollama, real CAS PDF unverified) |
+| `021-graham-buffett-audit.md` | Deterministic Graham-Buffett business and cash-quality checklist | Plan approved; spec stub |
