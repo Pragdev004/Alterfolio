@@ -1,0 +1,57 @@
+{
+ "archetype": "CHURNER",
+ "as_of_display": "30 Nov 2026",
+ "disclosures": [
+  "OVERLAPPING_TRIPS_MAKE_INTERVAL_OPTIMISTIC",
+  "NOT_PROOF_OF_SKILL_OR_CAUSATION",
+  "NIFTY_MEMBERSHIP_AND_UNIVERSE_ARE_CALLER_SUPPLIED",
+  "CORPORATE_ACTIONS_ARE_NOT_DETECTED",
+  "COVERAGE_IS_A_CALLER_DECLARATION_NOT_PROOF_OF_COMPLETENESS",
+  "returns use ledger prices and exclude fees; luck and bias results are heuristics on small samples, not proof of skill or luck",
+  "No rates file is configured."
+ ],
+ "footer": "Educational, not financial advice. Nothing here predicts future returns.",
+ "lines": [
+  {
+   "label": "Behaviour archetype",
+   "note": null,
+   "value": "CHURNER"
+  },
+  {
+   "label": "Disposition effect cost",
+   "note": null,
+   "value": "\u20b90.00"
+  },
+  {
+   "label": "Chasing cost",
+   "note": null,
+   "value": "\u20b919.59"
+  },
+  {
+   "label": "Overtrading cost",
+   "note": null,
+   "value": "\u20b9105.80"
+  },
+  {
+   "label": "Estimated statutory charges",
+   "note": "No rates file is configured.",
+   "value": "Unavailable"
+  },
+  {
+   "label": "Realized profit after estimated charges",
+   "note": "Charges were provided with the trades.",
+   "value": "\u2212\u20b914.60"
+  },
+  {
+   "label": "Against same-sector random portfolios",
+   "note": "not distinguishable from zero; 14 trips; heuristic",
+   "value": "\u22120.38%"
+  },
+  {
+   "label": "Against Nifty 50 random portfolios",
+   "note": "0 trips \u00b7 10 needed",
+   "value": "Unavailable"
+  }
+ ],
+ "title": "Alterfolio audit"
+}

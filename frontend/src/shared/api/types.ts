@@ -23,6 +23,12 @@ export type ImportStatus = S["ImportStatusOut"];
 export type ImportBatch = S["ImportBatchOut"];
 export type BiasesOut = S["BiasesOut"];
 export type BiasOut = S["BiasOut"];
+export type OverviewOut = S["OverviewOut"];
+export type CardOut = S["CardOut"];
+export type CardLine = S["CardLineOut"];
+export type SourceProfile = S["SourceProfileOut"];
+export type SourceOut = S["SourceOut"];
+export type BalanceOut = S["BalanceOut"];
 
 /** `POST /api/analyst/ask` has no response model in OpenAPI; this is its documented body (spec 013 section 3). */
 export interface AskOut {

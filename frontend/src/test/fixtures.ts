@@ -1,5 +1,10 @@
 // Responses recorded from the real 013a API (backend/scripts/record_fixtures.py), typed by the generated OpenAPI schema.
-import type { BiasesOut, HoldingOut, ImportStatus, MetaOut, RegimesOut, SummaryOut, TripDetailOut, TripsOut } from "../shared/api/types";
+import type { BiasesOut, CardOut, HoldingOut, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceProfile, SummaryOut, TripDetailOut, TripsOut } from "../shared/api/types";
+import card from "./fixtures/card.json";
+import overviewEmpty from "./fixtures/overview/empty.json";
+import overviewValued from "./fixtures/overview/valued.json";
+import overviewWithSources from "./fixtures/overview/with_sources.json";
+import sources from "./fixtures/sources.json";
 import ask from "./fixtures/ask.json";
 import imports from "./fixtures/imports.json";
 import errors from "./fixtures/errors.json";
@@ -85,3 +90,8 @@ export const recordedAsk = ask as unknown as Recorded;
 export const recordedImports = imports as unknown as Recorded;
 
 export const recordedErrors = errors as { not_sealed: { status: number; body: Record<string, unknown> }; trip_not_found: { status: number; body: Record<string, unknown> } };
+
+// Feature 018: recorded from the real endpoints (backend/scripts/record_fixtures.py). The PAN in `sources` is the masked form only.
+export const recordedOverview = { empty: overviewEmpty, valued: overviewValued, withSources: overviewWithSources } as unknown as Record<"empty" | "valued" | "withSources", OverviewOut>;
+export const recordedCard = card as unknown as CardOut;
+export const recordedSources = sources as unknown as SourceProfile[];

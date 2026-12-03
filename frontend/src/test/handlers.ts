@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 
-import { recordedAsk, recordedErrors, recordedImports, scenarios, type ScenarioName } from "./fixtures";
+import { recordedAsk, recordedCard, recordedErrors, recordedImports, recordedOverview, scenarios, type ScenarioName } from "./fixtures";
 import { noRejections, server } from "./server";
 
 export interface Seen {
@@ -33,6 +33,9 @@ export function serve(name: ScenarioName, seen: Seen = { asOf: [] }): Seen {
     http.get("*/portfolio/summary", () => HttpResponse.json(s.summary ?? scenarios.empty.summary!)),
     http.get("*/portfolio/holdings", () => HttpResponse.json(s.holdings ?? [])),
     http.get("*/imports/status", () => HttpResponse.json(s.status ?? noRejections)),
+    http.get("*/overview", () => HttpResponse.json(name === "valued" ? recordedOverview.valued : recordedOverview.empty)),
+    http.get("*/sources", () => HttpResponse.json([])),
+    http.get("*/audit/card", () => HttpResponse.json(recordedCard)),
   );
   return seen;
 }

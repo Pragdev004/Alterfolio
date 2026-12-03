@@ -182,3 +182,12 @@
   .content footer { margin: 0 var(--s-6) var(--s-6); max-width: 1176px; }
   @media (max-width: 900px) { .content footer { margin: 0 var(--s-4) var(--s-5); } }
 }
+
+/* Feature 018: three destinations, section sub-navigation, the Copilot drawer, inline forms. */
+.rail a.active { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+.copilot-toggle { margin-top: var(--s-4, 1rem); text-align: left; }
+.subnav { display: flex; gap: var(--s-4, 1rem); padding: var(--s-3, 0.75rem) 0; border-bottom: 1px solid var(--rule, #d9d5cb); margin-bottom: var(--s-4, 1rem); }
+.subnav a { text-decoration: none; }
+.subnav a.active, .subnav a[aria-current="page"] { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(34rem, 100%); overflow-y: auto; padding: var(--s-5, 1.25rem); background: var(--paper, #fbfaf7); border-left: 1px solid var(--rule, #d9d5cb); z-index: 20; }
+.inline-form label { display: inline-block; margin-right: var(--s-3, 0.75rem); }

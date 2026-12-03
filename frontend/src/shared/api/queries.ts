@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getJson, postFile, postJson } from "./client";
 import { ApiError } from "./errors";
-import type { AskOut, BiasesOut, HoldingOut, ImportResult, ImportStatus, MetaOut, RegimesOut, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { AskOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -75,6 +75,41 @@ export function useImportTradebook() {
 }
 
 export const ASK_TIMEOUT_MS = 60_000;
+
+/** The calm Overview: assets, liabilities, net worth, P&L and trading cashflow, every figure a server string. */
+export const useOverview = () =>
+  useQuery({ queryKey: ["overview"], queryFn: ({ signal }) => getJson<OverviewOut>("/overview", {}, signal), staleTime: 60_000 });
+
+/** Registered profiles and their sources (masked PAN only: the server never returns a full PAN). */
+export const useSources = () =>
+  useQuery({ queryKey: ["sources"], queryFn: ({ signal }) => getJson<SourceProfile[]>("/sources", {}, signal), staleTime: 60_000 });
+
+const refreshHub = (client: ReturnType<typeof useQueryClient>) =>
+  Promise.all([client.invalidateQueries({ queryKey: ["sources"] }), client.invalidateQueries({ queryKey: ["overview"] })]);
+
+export function useCreateProfile() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (body: { label: string; pan: string | null }) => postJson<SourceProfile>("/sources/profiles", body), onSuccess: () => refreshHub(client) });
+}
+
+export function useCreateSource() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { profile_id: string; kind: string; name: string; broker_code: string | null }) => postJson<SourceOut>("/sources", body),
+    onSuccess: () => refreshHub(client),
+  });
+}
+
+export function useAddBalance() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sourceId, ...body }: { sourceId: string; as_of: string; amount: string }) => postJson<BalanceOut>(`/sources/${sourceId}/balances`, body),
+    onSuccess: () => refreshHub(client),
+  });
+}
+
+/** Fetched only when the user asks for the card; nothing is uploaded anywhere. */
+export const fetchAuditCard = (): Promise<CardOut> => getJson<CardOut>("/audit/card");
 
 export const useAsk = () =>
   useMutation({ mutationFn: (body: { question: string; as_of: string }) => postJson<AskOut>("/api/analyst/ask", body, AbortSignal.timeout(ASK_TIMEOUT_MS)) });

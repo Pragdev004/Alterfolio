@@ -5,6 +5,8 @@ import { TripListScreen } from "../features/trips/TripListScreen";
 import { AskScreen } from "../features/ask/AskScreen";
 import { CostsScreen } from "../features/costs/CostsScreen";
 import { HoldingsScreen } from "../features/holdings/HoldingsScreen";
+import { OverviewScreen } from "../features/overview/OverviewScreen";
+import { SourcesScreen } from "../features/sources/SourcesScreen";
 import { UploadScreen } from "../features/upload/UploadScreen";
 import { AppShell } from "./AppShell";
 import { NotFound } from "./Placeholders";
@@ -13,7 +15,9 @@ export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to="/trips" replace /> },
+      { index: true, element: <Navigate to="/overview" replace /> },
+      { path: "overview", element: <OverviewScreen /> },
+      { path: "sources", element: <SourcesScreen /> },
       { path: "trips", element: <TripListScreen /> },
       { path: "trips/:tripId", element: <TripDetailScreen /> },
       { path: "holdings", element: <HoldingsScreen /> },

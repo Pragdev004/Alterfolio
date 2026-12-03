@@ -46,6 +46,19 @@ for name in ("full", "few", "open", "holdings", "valued", "excluded", "empty", "
         first = trips["trips"][0]["trip_id"]
         write(OUT / name / "trip.json", client.get(f"/api/analysis/trips/{first}").json())
 
+# Feature 018: Overview, the audit card and the source registry (a synthetic PAN-shaped value; only its masked form is recorded).
+for name in ("valued", "empty"):
+    write(OUT / "overview" / f"{name}.json", TestClient(scenario_app(name)).get("/overview").json())
+write(OUT / "card.json", TestClient(scenario_app("full")).get("/audit/card").json())
+hub = TestClient(scenario_app("valued"))
+profile = hub.post("/sources/profiles", json={"label": "Me", "pan": "ABCPD1234E"}).json()
+for kind, source_name, amount in (("BANK", "Savings account", "125000.50"), ("LOAN", "Home loan", "400000")):
+    src = hub.post("/sources", json={"profile_id": profile["id"], "kind": kind, "name": source_name}).json()
+    hub.post(f"/sources/{src['id']}/balances", json={"as_of": "2026-11-20", "amount": amount})
+hub.post("/sources", json={"profile_id": profile["id"], "kind": "BROKER", "name": "Zerodha", "broker_code": "zerodha"})
+write(OUT / "sources.json", hub.get("/sources").json())
+write(OUT / "overview" / "with_sources.json", hub.get("/overview").json())
+
 client = TestClient(scenario_app("full"))
 errors = {}
 for key, path in (("not_sealed", "/api/analysis/trips?as_of=2026-12-01"), ("trip_not_found", "/api/analysis/trips/no-such-trip")):

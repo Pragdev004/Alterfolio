@@ -1,0 +1,59 @@
+[
+ {
+  "id": "1035a051-72e5-4bb6-a60d-424c0cf6d62b",
+  "label": "Me",
+  "pan_masked": "XXXXX1234E",
+  "sources": [
+   {
+    "balance": null,
+    "balance_as_of": null,
+    "balance_display": "Unavailable",
+    "balance_unavailable_reason": "No balance has been entered.",
+    "basis_text": "Its value comes from your uploaded trades.",
+    "broker_code": "ZERODHA",
+    "id": "089c0f52-a9c1-4eb7-b65e-beb107e0b3be",
+    "kind": "BROKER",
+    "last_updated_at": null,
+    "last_updated_at_display": "Unavailable",
+    "last_updated_at_unavailable_reason": "Nothing has been uploaded or entered for this source yet.",
+    "name": "Zerodha",
+    "profile_id": "1035a051-72e5-4bb6-a60d-424c0cf6d62b",
+    "side": "ASSET",
+    "status": "NO_DATA",
+    "status_text": "Nothing has been uploaded or entered yet."
+   },
+   {
+    "balance": "125000.500000",
+    "balance_as_of": "2026-11-20",
+    "balance_display": "\u20b91,25,000.50",
+    "basis_text": "As you entered, on 20 Nov 2026.",
+    "broker_code": null,
+    "id": "ed1feac0-8645-4a21-86e3-7acfe8c02a35",
+    "kind": "BANK",
+    "last_updated_at": "2026-12-01T10:00:00Z",
+    "last_updated_at_display": "1 Dec 2026, 15:30 IST",
+    "name": "Savings account",
+    "profile_id": "1035a051-72e5-4bb6-a60d-424c0cf6d62b",
+    "side": "ASSET",
+    "status": "CURRENT",
+    "status_text": "Updated within the last 45 days."
+   },
+   {
+    "balance": "400000.000000",
+    "balance_as_of": "2026-11-20",
+    "balance_display": "\u20b94,00,000.00",
+    "basis_text": "As you entered, on 20 Nov 2026.",
+    "broker_code": null,
+    "id": "fba288ca-b687-4cbc-a2da-2877e32b9743",
+    "kind": "LOAN",
+    "last_updated_at": "2026-12-01T10:00:00Z",
+    "last_updated_at_display": "1 Dec 2026, 15:30 IST",
+    "name": "Home loan",
+    "profile_id": "1035a051-72e5-4bb6-a60d-424c0cf6d62b",
+    "side": "LIABILITY",
+    "status": "CURRENT",
+    "status_text": "Updated within the last 45 days."
+   }
+  ]
+ }
+]

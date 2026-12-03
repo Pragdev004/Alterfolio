@@ -102,6 +102,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card
+         * @description Server-built facts for the shareable audit card. Point-in-time: analysis and gaps use only dates up to the as-of day.
+         */
+        get: operations["card_audit_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -162,6 +182,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portfolio/charges": {
         parameters: {
             query?: never;
@@ -211,6 +248,62 @@ export interface paths {
         get: operations["summary_portfolio_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Profiles with their sources. Balances dated after `as_of` are ignored (no hindsight).
+         */
+        get: operations["list_sources_sources_get"];
+        put?: never;
+        /** Create Source */
+        post: operations["create_source_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_sources_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/{source_id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Balances */
+        get: operations["balances_sources__source_id__balances_get"];
+        put?: never;
+        /** Add Balance */
+        post: operations["add_balance_sources__source_id__balances_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -305,6 +398,46 @@ export interface components {
          * @enum {string}
          */
         AssetType: "STOCK" | "ETF";
+        /** BalanceIn */
+        BalanceIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+        };
+        /** BalanceOut */
+        BalanceOut: {
+            /** Amount */
+            amount: string;
+            /** amount display */
+            amount_display: string;
+            /** amount unavailable reason */
+            amount_unavailable_reason?: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** As Of Display */
+            as_of_display: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** recorded_at display */
+            recorded_at_display: string;
+            /** recorded_at unavailable reason */
+            recorded_at_unavailable_reason?: string | null;
+        };
         /** BaselineSummaryOut */
         BaselineSummaryOut: {
             ci_lower: components["schemas"]["NumberOut"];
@@ -380,6 +513,30 @@ export interface components {
             trip_count: number | null;
             /** Trip Ids */
             trip_ids: string[];
+        };
+        /** CardLineOut */
+        CardLineOut: {
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** CardOut */
+        CardOut: {
+            /** Archetype */
+            archetype: string;
+            /** As Of Display */
+            as_of_display: string;
+            /** Disclosures */
+            disclosures: string[];
+            /** Footer */
+            footer: string;
+            /** Lines */
+            lines: components["schemas"]["CardLineOut"][];
+            /** Title */
+            title: string;
         };
         /** ChargeTotalsOut */
         ChargeTotalsOut: {
@@ -820,6 +977,94 @@ export interface components {
             /** Unavailable Reason */
             unavailable_reason: string | null;
         };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Charges Confidence Text */
+            charges_confidence_text: string;
+            /** Credits */
+            credits: string;
+            /** credits display */
+            credits_display: string;
+            /** credits unavailable reason */
+            credits_unavailable_reason?: string | null;
+            /** Debits */
+            debits: string;
+            /** debits display */
+            debits_display: string;
+            /** debits unavailable reason */
+            debits_unavailable_reason?: string | null;
+            /** Freshness Text */
+            freshness_text: string;
+            /** Holdings Count */
+            holdings_count: number;
+            /** Holdings Value */
+            holdings_value: string | null;
+            /** holdings_value display */
+            holdings_value_display: string;
+            /** holdings_value unavailable reason */
+            holdings_value_unavailable_reason?: string | null;
+            /** Liabilities */
+            liabilities: string | null;
+            /** liabilities display */
+            liabilities_display: string;
+            /** liabilities unavailable reason */
+            liabilities_unavailable_reason?: string | null;
+            /** Net Cashflow */
+            net_cashflow: string;
+            /** net_cashflow display */
+            net_cashflow_display: string;
+            /** net_cashflow unavailable reason */
+            net_cashflow_unavailable_reason?: string | null;
+            /** Net Worth */
+            net_worth: string | null;
+            /** net_worth display */
+            net_worth_display: string;
+            /** net_worth unavailable reason */
+            net_worth_unavailable_reason?: string | null;
+            /** Notes */
+            notes: string[];
+            /** Pacing Text */
+            pacing_text: string;
+            /** Realized Gross */
+            realized_gross: string | null;
+            /** realized_gross display */
+            realized_gross_display: string;
+            /** realized_gross unavailable reason */
+            realized_gross_unavailable_reason?: string | null;
+            /** Realized Net */
+            realized_net: string | null;
+            /** realized_net display */
+            realized_net_display: string;
+            /** realized_net unavailable reason */
+            realized_net_unavailable_reason?: string | null;
+            /** Stale Sources */
+            stale_sources: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "COMPLETE" | "PARTIAL" | "UNAVAILABLE";
+            /** Total Assets */
+            total_assets: string | null;
+            /** total_assets display */
+            total_assets_display: string;
+            /** total_assets unavailable reason */
+            total_assets_unavailable_reason?: string | null;
+            /** Typed Assets */
+            typed_assets: string | null;
+            /** typed_assets display */
+            typed_assets_display: string;
+            /** typed_assets unavailable reason */
+            typed_assets_unavailable_reason?: string | null;
+            /** Unrealized */
+            unrealized: string | null;
+            /** unrealized display */
+            unrealized_display: string;
+            /** unrealized unavailable reason */
+            unrealized_unavailable_reason?: string | null;
+            /** Valued Holdings Count */
+            valued_holdings_count: number;
+        };
         /**
          * PacingOut
          * @description When to look again. The client uses `refresh_after_seconds` as its refetch interval and keeps no clock logic.
@@ -872,6 +1117,13 @@ export interface components {
             return_ratio: components["schemas"]["NumberOut"];
             /** Symbol */
             symbol: string;
+        };
+        /** ProfileIn */
+        ProfileIn: {
+            /** Label */
+            label: string;
+            /** Pan */
+            pan?: string | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -1019,6 +1271,84 @@ export interface components {
             needed: number;
             /** Text */
             text: string;
+        };
+        /** SourceIn */
+        SourceIn: {
+            /** Broker Code */
+            broker_code?: string | null;
+            kind: components["schemas"]["SourceKind"];
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+        };
+        /**
+         * SourceKind
+         * @enum {string}
+         */
+        SourceKind: "BROKER" | "DEMAT" | "BANK" | "LOAN" | "CREDIT";
+        /** SourceOut */
+        SourceOut: {
+            /** Balance */
+            balance: string | null;
+            /** Balance As Of */
+            balance_as_of: string | null;
+            /** balance display */
+            balance_display: string;
+            /** balance unavailable reason */
+            balance_unavailable_reason?: string | null;
+            /** Basis Text */
+            basis_text: string;
+            /** Broker Code */
+            broker_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["SourceKind"];
+            /** Last Updated At */
+            last_updated_at: string | null;
+            /** last_updated_at display */
+            last_updated_at_display: string;
+            /** last_updated_at unavailable reason */
+            last_updated_at_unavailable_reason?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "ASSET" | "LIABILITY";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "CURRENT" | "STALE" | "NO_DATA";
+            /** Status Text */
+            status_text: string;
+        };
+        /** SourceProfileOut */
+        SourceProfileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Pan Masked */
+            pan_masked: string | null;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** SummaryHoldingOut */
         SummaryHoldingOut: {
@@ -1643,6 +1973,37 @@ export interface operations {
             };
         };
     };
+    card_audit_card_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -1712,6 +2073,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+        };
+    };
+    overview_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
                 };
             };
         };
@@ -1796,6 +2177,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_sources_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceProfileOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_source_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_profile_sources_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    balances_sources__source_id__balances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_balance_sources__source_id__balances_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"];
                 };
             };
             /** @description Validation Error */

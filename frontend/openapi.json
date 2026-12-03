@@ -30,6 +30,100 @@
     "title": "AssetType",
     "type": "string"
    },
+   "BalanceIn": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Amount"
+     },
+     "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+     }
+    },
+    "required": [
+     "as_of",
+     "amount"
+    ],
+    "title": "BalanceIn",
+    "type": "object"
+   },
+   "BalanceOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "string"
+     },
+     "amount_display": {
+      "title": "amount display",
+      "type": "string"
+     },
+     "amount_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "amount unavailable reason"
+     },
+     "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+     },
+     "as_of_display": {
+      "title": "As Of Display",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+     },
+     "recorded_at_display": {
+      "title": "recorded_at display",
+      "type": "string"
+     },
+     "recorded_at_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "recorded_at unavailable reason"
+     }
+    },
+    "required": [
+     "id",
+     "as_of",
+     "as_of_display",
+     "amount",
+     "recorded_at",
+     "amount_display",
+     "recorded_at_display"
+    ],
+    "title": "BalanceOut",
+    "type": "object"
+   },
    "BaselineSummaryOut": {
     "properties": {
      "ci_lower": {
@@ -362,6 +456,79 @@
      "bias_reason_text"
     ],
     "title": "BlockOut",
+    "type": "object"
+   },
+   "CardLineOut": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "CardLineOut",
+    "type": "object"
+   },
+   "CardOut": {
+    "properties": {
+     "archetype": {
+      "title": "Archetype",
+      "type": "string"
+     },
+     "as_of_display": {
+      "title": "As Of Display",
+      "type": "string"
+     },
+     "disclosures": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Disclosures",
+      "type": "array"
+     },
+     "footer": {
+      "title": "Footer",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/CardLineOut"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "as_of_display",
+     "archetype",
+     "lines",
+     "disclosures",
+     "footer"
+    ],
+    "title": "CardOut",
     "type": "object"
    },
    "ChargeTotalsOut": {
@@ -1783,6 +1950,349 @@
     "title": "OutcomeOut",
     "type": "object"
    },
+   "OverviewOut": {
+    "properties": {
+     "charges_confidence_text": {
+      "title": "Charges Confidence Text",
+      "type": "string"
+     },
+     "credits": {
+      "title": "Credits",
+      "type": "string"
+     },
+     "credits_display": {
+      "title": "credits display",
+      "type": "string"
+     },
+     "credits_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "credits unavailable reason"
+     },
+     "debits": {
+      "title": "Debits",
+      "type": "string"
+     },
+     "debits_display": {
+      "title": "debits display",
+      "type": "string"
+     },
+     "debits_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "debits unavailable reason"
+     },
+     "freshness_text": {
+      "title": "Freshness Text",
+      "type": "string"
+     },
+     "holdings_count": {
+      "title": "Holdings Count",
+      "type": "integer"
+     },
+     "holdings_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holdings Value"
+     },
+     "holdings_value_display": {
+      "title": "holdings_value display",
+      "type": "string"
+     },
+     "holdings_value_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "holdings_value unavailable reason"
+     },
+     "liabilities": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Liabilities"
+     },
+     "liabilities_display": {
+      "title": "liabilities display",
+      "type": "string"
+     },
+     "liabilities_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "liabilities unavailable reason"
+     },
+     "net_cashflow": {
+      "title": "Net Cashflow",
+      "type": "string"
+     },
+     "net_cashflow_display": {
+      "title": "net_cashflow display",
+      "type": "string"
+     },
+     "net_cashflow_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "net_cashflow unavailable reason"
+     },
+     "net_worth": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Worth"
+     },
+     "net_worth_display": {
+      "title": "net_worth display",
+      "type": "string"
+     },
+     "net_worth_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "net_worth unavailable reason"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "pacing_text": {
+      "title": "Pacing Text",
+      "type": "string"
+     },
+     "realized_gross": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Realized Gross"
+     },
+     "realized_gross_display": {
+      "title": "realized_gross display",
+      "type": "string"
+     },
+     "realized_gross_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "realized_gross unavailable reason"
+     },
+     "realized_net": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Realized Net"
+     },
+     "realized_net_display": {
+      "title": "realized_net display",
+      "type": "string"
+     },
+     "realized_net_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "realized_net unavailable reason"
+     },
+     "stale_sources": {
+      "title": "Stale Sources",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "COMPLETE",
+       "PARTIAL",
+       "UNAVAILABLE"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "total_assets": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Assets"
+     },
+     "total_assets_display": {
+      "title": "total_assets display",
+      "type": "string"
+     },
+     "total_assets_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "total_assets unavailable reason"
+     },
+     "typed_assets": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Typed Assets"
+     },
+     "typed_assets_display": {
+      "title": "typed_assets display",
+      "type": "string"
+     },
+     "typed_assets_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "typed_assets unavailable reason"
+     },
+     "unrealized": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unrealized"
+     },
+     "unrealized_display": {
+      "title": "unrealized display",
+      "type": "string"
+     },
+     "unrealized_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "unrealized unavailable reason"
+     },
+     "valued_holdings_count": {
+      "title": "Valued Holdings Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "status",
+     "holdings_count",
+     "valued_holdings_count",
+     "total_assets",
+     "holdings_value",
+     "typed_assets",
+     "liabilities",
+     "net_worth",
+     "realized_gross",
+     "realized_net",
+     "unrealized",
+     "credits",
+     "debits",
+     "net_cashflow",
+     "stale_sources",
+     "freshness_text",
+     "pacing_text",
+     "charges_confidence_text",
+     "notes",
+     "total_assets_display",
+     "holdings_value_display",
+     "typed_assets_display",
+     "liabilities_display",
+     "net_worth_display",
+     "realized_gross_display",
+     "realized_net_display",
+     "unrealized_display",
+     "credits_display",
+     "debits_display",
+     "net_cashflow_display"
+    ],
+    "title": "OverviewOut",
+    "type": "object"
+   },
    "PacingOut": {
     "description": "When to look again. The client uses `refresh_after_seconds` as its refetch interval and keeps no clock logic.",
     "properties": {
@@ -1927,6 +2437,32 @@
      "return_ratio"
     ],
     "title": "PickOut",
+    "type": "object"
+   },
+   "ProfileIn": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "pan": {
+      "anyOf": [
+       {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pan"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "ProfileIn",
     "type": "object"
    },
    "ProfileOut": {
@@ -2473,6 +3009,230 @@
      "text"
     ],
     "title": "SampleOut",
+    "type": "object"
+   },
+   "SourceIn": {
+    "properties": {
+     "broker_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Broker Code"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SourceKind"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "profile_id": {
+      "format": "uuid",
+      "title": "Profile Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile_id",
+     "kind",
+     "name"
+    ],
+    "title": "SourceIn",
+    "type": "object"
+   },
+   "SourceKind": {
+    "enum": [
+     "BROKER",
+     "DEMAT",
+     "BANK",
+     "LOAN",
+     "CREDIT"
+    ],
+    "title": "SourceKind",
+    "type": "string"
+   },
+   "SourceOut": {
+    "properties": {
+     "balance": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Balance"
+     },
+     "balance_as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Balance As Of"
+     },
+     "balance_display": {
+      "title": "balance display",
+      "type": "string"
+     },
+     "balance_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "balance unavailable reason"
+     },
+     "basis_text": {
+      "title": "Basis Text",
+      "type": "string"
+     },
+     "broker_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Broker Code"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SourceKind"
+     },
+     "last_updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Updated At"
+     },
+     "last_updated_at_display": {
+      "title": "last_updated_at display",
+      "type": "string"
+     },
+     "last_updated_at_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "last_updated_at unavailable reason"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "profile_id": {
+      "format": "uuid",
+      "title": "Profile Id",
+      "type": "string"
+     },
+     "side": {
+      "enum": [
+       "ASSET",
+       "LIABILITY"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "CURRENT",
+       "STALE",
+       "NO_DATA"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_text": {
+      "title": "Status Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "profile_id",
+     "kind",
+     "name",
+     "broker_code",
+     "side",
+     "status",
+     "status_text",
+     "last_updated_at",
+     "balance",
+     "balance_as_of",
+     "basis_text",
+     "last_updated_at_display",
+     "balance_display"
+    ],
+    "title": "SourceOut",
+    "type": "object"
+   },
+   "SourceProfileOut": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "pan_masked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pan Masked"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "pan_masked",
+     "sources"
+    ],
+    "title": "SourceProfileOut",
     "type": "object"
    },
    "SummaryHoldingOut": {
@@ -4292,6 +5052,54 @@
     "summary": "Ask Route"
    }
   },
+  "/audit/card": {
+   "get": {
+    "description": "Server-built facts for the shareable audit card. Point-in-time: analysis and gaps use only dates up to the as-of day.",
+    "operationId": "card_audit_card_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CardOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Card"
+   }
+  },
   "/health": {
    "get": {
     "operationId": "health_health_get",
@@ -4379,6 +5187,24 @@
      }
     },
     "summary": "Import Tradebook"
+   }
+  },
+  "/overview": {
+   "get": {
+    "operationId": "overview_overview_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OverviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Overview"
    }
   },
   "/portfolio/charges": {
@@ -4525,6 +5351,224 @@
      }
     },
     "summary": "Summary"
+   }
+  },
+  "/sources": {
+   "get": {
+    "description": "Profiles with their sources. Balances dated after `as_of` are ignored (no hindsight).",
+    "operationId": "list_sources_sources_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SourceProfileOut"
+         },
+         "title": "Response List Sources Sources Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Sources"
+   },
+   "post": {
+    "operationId": "create_source_sources_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SourceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SourceOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Source"
+   }
+  },
+  "/sources/profiles": {
+   "post": {
+    "operationId": "create_profile_sources_profiles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SourceProfileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Profile"
+   }
+  },
+  "/sources/{source_id}/balances": {
+   "get": {
+    "operationId": "balances_sources__source_id__balances_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "source_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Source Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BalanceOut"
+         },
+         "title": "Response Balances Sources  Source Id  Balances Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Balances"
+   },
+   "post": {
+    "operationId": "add_balance_sources__source_id__balances_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "source_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Source Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BalanceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BalanceOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Balance"
    }
   },
   "/trades": {
