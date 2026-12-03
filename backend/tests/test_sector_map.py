@@ -101,3 +101,38 @@ def test_file_name_without_a_date_is_rejected(tmp_path):
     p.write_text(HEADER, encoding="utf-8")
     with pytest.raises(ReferenceDataError, match="download date"):
         read_reference_csv(p, ("Symbol",), "t")
+
+
+# ---- Feature 014 step 3: Nifty 50 membership from the snapshot ---------------------------------------------------------
+
+def test_nifty50_membership_from_snapshot(smap):
+    from datetime import date
+    from app.services.sector_map import nifty50_membership
+    members, note = nifty50_membership(smap, date(2023, 1, 2), expected_count=5)
+    assert sorted(m.isin for m in members) == sorted(ISIN[s] for s in "ABCDE")
+    assert all(m.from_date == date(2023, 1, 2) and m.to_date is None for m in members)
+    assert "2023-01-02" in note and "ind_nifty50list_2026-10-16.csv" in note and "survivorship" in note
+
+
+def test_nifty50_membership_is_point_in_time_safe_before_the_snapshot_start(smap):
+    from datetime import date
+    from app.services.sector_map import nifty50_membership
+    members, _ = nifty50_membership(smap, date(2023, 1, 2), expected_count=5)
+    assert not any(m.active_on(date(2022, 12, 30)) for m in members)  # no claim before applies_from
+    assert all(m.active_on(date(2024, 6, 3)) for m in members)
+
+
+def test_nifty50_membership_absent_file_is_empty_not_assumed(tmp_path):
+    from datetime import date
+    from app.services.sector_map import nifty50_membership
+    assert nifty50_membership(None, date(2023, 1, 2)) == ((), "")
+    _write(tmp_path, "ind_niftyitlist_2026-10-16.csv", [("D", "IT")])
+    assert nifty50_membership(load_sector_map(tmp_path), date(2023, 1, 2)) == ((), "")
+
+
+def test_nifty50_membership_rejects_a_partial_file(smap):
+    from datetime import date
+    from app.services.reference_files import ReferenceDataError
+    from app.services.sector_map import nifty50_membership
+    with pytest.raises(ReferenceDataError, match="expected 50"):
+        nifty50_membership(smap, date(2023, 1, 2))

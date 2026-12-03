@@ -77,6 +77,7 @@ class AnalysisConfig:
 
     universe: tuple[Candidate, ...] = ()
     nifty50: tuple[Membership, ...] = ()
+    nifty50_note: str = ""  # non-empty: membership is a static snapshot, not point-in-time (recorded in provenance)
     corporate_action_listings: frozenset[Instrument] = frozenset()
     corporate_action_reviewed: frozenset[Instrument] | None = None  # None = undeclared: luck is Unavailable by 007's rule
     universe_static: bool = False  # True: a fixed list, not point-in-time membership (survivorship bias)
@@ -486,7 +487,7 @@ class PortfolioAnalysisService:
             "series": sorted([i.symbol, i.exchange.value, s.fingerprint] for i, s in series.items()),
             "series_unavailable": sorted(series_unavailable),
             "universe": [[c.instrument.symbol, c.instrument.exchange.value, c.isin] for c in cfg.universe],
-            "nifty_membership_count": len(cfg.nifty50),
+            "nifty_membership_count": len(cfg.nifty50), "nifty_membership_note": cfg.nifty50_note,
             "trips_total": trips_total, "excluded_listings": excluded_rows, "price_proxies": proxies,
             "price_proxy_note": PROXY_NOTE if proxies else "",
             "universe_static": cfg.universe_static, "universe_note": cfg.universe_note,

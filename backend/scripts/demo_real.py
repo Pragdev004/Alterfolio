@@ -111,8 +111,10 @@ def run(tradebooks: list[tuple[str, bytes]], provider, as_of: date, now: datetim
         isin_of.update({c.instrument: c.isin for c in universe.candidates})
         reviewed, known = resolve_corporate_actions(windows, listings, start, as_of, isin_of)
         alternatives = build_alternatives(sector_map, universe.candidates, reviewed, {t.isin for t in trades if t.isin})
+        from app.services.sector_map import nifty50_membership
+        nifty50, nifty50_note = nifty50_membership(sector_map, start)
         config = AnalysisConfig(
-            alternatives=alternatives, reference_provenance=tuple(p.to_dict() for p in (sector_map.provenance if sector_map else ())),
+            nifty50=nifty50, nifty50_note=nifty50_note, alternatives=alternatives, reference_provenance=tuple(p.to_dict() for p in (sector_map.provenance if sector_map else ())),
             universe=universe.candidates, universe_static=universe.static, universe_note=universe.note,
             corporate_action_listings=known, corporate_action_reviewed=reviewed, luck_portfolio_count=luck_portfolios,
             luck_bootstrap_replicates=replicates, regime_parameters=RegimeParameters())

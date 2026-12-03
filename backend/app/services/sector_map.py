@@ -8,11 +8,12 @@ of the same industry; fewer than `MIN_ALTERNATIVES` reviewed -> the static unive
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from app.domain.enums import Exchange
 from app.domain.instrument import Instrument
-from app.quant.luck_test.types import Candidate
+from app.quant.luck_test.types import Candidate, Membership
 from app.services.reference_files import FileProvenance, ReferenceDataError, read_reference_csv
 
 MIN_ALTERNATIVES = 3
@@ -116,3 +117,27 @@ def build_alternatives(sector_map: SectorMap | None, universe: tuple[Candidate, 
         choice = choose_alternatives(isin, sector_map, reviewed, universe)
         out[isin] = (choice.candidates, choice.label)
     return out
+
+
+NIFTY50_COUNT = 50
+NIFTY50_STATIC_NOTE = ("Nifty 50 membership is one dated snapshot applied from {applies_from}; past index changes are not "
+                       "reflected (survivorship bias). Snapshot file: {file_name}.")
+
+
+def nifty50_membership(sector_map: SectorMap | None, applies_from: date, *,
+                       expected_count: int | None = NIFTY50_COUNT) -> tuple[tuple[Membership, ...], str]:
+    """(Membership intervals, note) for the Nifty 50 snapshot; ((), "") when no Nifty 50 file is loaded (luck stays Unavailable).
+
+    The snapshot is applied from `applies_from` with no end date, so it is NOT point-in-time: the note says so and callers
+    record it in provenance. A file whose member count differs from `expected_count` fails loudly (a partial download must not
+    become a baseline); pass None only in tests."""
+    if sector_map is None:
+        return (), ""
+    members = sector_map.index_members("NIFTY 50")
+    if not members:
+        return (), ""
+    if expected_count is not None and len(members) != expected_count:
+        raise ReferenceDataError(f"Nifty 50 file lists {len(members)} members, expected {expected_count}")
+    file_name = next((p.file_name for p in sector_map.provenance if index_label(p.file_name) == "NIFTY 50"), "?")
+    return (tuple(Membership(e.isin, applies_from) for e in members),
+            NIFTY50_STATIC_NOTE.format(applies_from=applies_from.isoformat(), file_name=file_name))
