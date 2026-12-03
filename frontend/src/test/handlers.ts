@@ -34,6 +34,7 @@ export function serve(name: ScenarioName, seen: Seen = { asOf: [] }): Seen {
     http.get("*/portfolio/holdings", () => HttpResponse.json(s.holdings ?? [])),
     http.get("*/imports/status", () => HttpResponse.json(s.status ?? noRejections)),
     http.get("*/overview", () => HttpResponse.json(name === "valued" ? recordedOverview.valued : recordedOverview.empty)),
+    http.get("*/api/fundamentals/audit", () => HttpResponse.json({ as_of: "2026-11-30", as_of_display: "30 Nov 2026", disclaimer: "These are review triggers computed from reported statements: conventions, not a verdict on the business, a valuation or a forecast.", benchmark_text: "No verified 10-year G-Sec yield is configured, so the earnings-yield check is unavailable.", holdings: [], empty_text: "You hold nothing on this day, so there is nothing to check." })),
     http.get("*/sources", () => HttpResponse.json([])),
     http.get("*/sources/cas", () => HttpResponse.json({ snapshot: null, empty_text: "No CAS statement imported yet. Upload one from CAMS, KFintech, NSDL or CDSL." })),
     http.get("*/audit/card", () => HttpResponse.json(recordedCard)),

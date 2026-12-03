@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import type { CopilotPreset } from "../../app/copilotContext";
 import { ApiError } from "../../shared/api/errors";
 import { useCopilotAsk, useCopilotPreview, useMeta } from "../../shared/api/queries";
 import type { CopilotAskIn, CopilotTool } from "../../shared/api/types";
@@ -8,11 +9,11 @@ import { AnalystOffline, ErrorState } from "../../shared/ui/States";
 import { Question, TOOLS, useToolForm } from "./shared";
 
 /** Ask with a chosen tool. "Preview" shows exactly what a model would be given; nothing is sent by previewing. */
-export function AskTab() {
+export function AskTab({ preset = null }: { preset?: CopilotPreset | null }) {
   const meta = useMeta();
   const preview = useCopilotPreview();
   const ask = useCopilotAsk();
-  const form = useToolForm(meta.data?.latest_sealed_as_of.iso ?? "");
+  const form = useToolForm(meta.data?.latest_sealed_as_of.iso ?? "", preset);
   useEffect(() => { document.title = "Ask · Alterfolio"; }, []);
   const body = (): CopilotAskIn | null => form.body();
   const run = (e: React.FormEvent) => { e.preventDefault(); const b = body(); if (b) { preview.reset(); ask.mutate(b); } };

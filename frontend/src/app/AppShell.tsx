@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { CopilotDrawer } from "../features/copilot/CopilotDrawer";
+import { CopilotContext, type CopilotPreset } from "./copilotContext";
 import { useGShortcutsSetting } from "./preferences";
 import { useGChords } from "./useGChords";
 
@@ -17,9 +18,11 @@ export function AppShell() {
   useGChords(shortcuts);
   const { search, pathname } = useLocation();
   const [copilot, setCopilot] = useState(false);
+  const [preset, setPreset] = useState<CopilotPreset | null>(null);
+  const api = useMemo(() => ({ open: (p: Omit<CopilotPreset, "nonce">) => { setPreset((cur) => ({ ...p, nonce: (cur?.nonce ?? 0) + 1 })); setCopilot(true); } }), []);
   const here = DESTINATIONS.find((d) => d.paths.some((p) => pathname === p || pathname.startsWith(`${p}/`)));
   return (
-    <>
+    <CopilotContext.Provider value={api}>
       <a className="skip" href="#main">Skip to main content</a>
       <div className="shell">
         <nav className="rail" aria-label="Screens">
@@ -54,10 +57,10 @@ export function AppShell() {
         </div>
         {copilot && (
           <aside id="copilot" className="drawer" aria-label="Copilot">
-            <CopilotDrawer />
+            <CopilotDrawer key={preset?.nonce ?? 0} preset={preset} />
           </aside>
         )}
       </div>
-    </>
+    </CopilotContext.Provider>
   );
 }

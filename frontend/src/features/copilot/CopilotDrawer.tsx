@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { CopilotPreset } from "../../app/copilotContext";
 import { AskTab } from "./AskTab";
 import { BreakdownTab } from "./BreakdownTab";
 import { ModelTab } from "./ModelTab";
@@ -14,7 +15,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /** The Copilot drawer: four tabs, each a thin form over a server endpoint. The server owns every number and every sentence. */
-export function CopilotDrawer() {
+export function CopilotDrawer({ preset = null }: { preset?: CopilotPreset | null }) {
   const [tab, setTab] = useState<TabId>("ask");
   return (
     <>
@@ -26,7 +27,7 @@ export function CopilotDrawer() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === "ask" && <AskTab />}
+        {tab === "ask" && <AskTab preset={preset} />}
         {tab === "breakdown" && <BreakdownTab />}
         {tab === "model" && <ModelTab />}
         {tab === "pack" && <PackTab />}

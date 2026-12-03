@@ -1165,6 +1165,281 @@
     "title": "ChargesOut",
     "type": "object"
    },
+   "ChecklistAuditOut": {
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "as_of_display": {
+      "title": "As Of Display",
+      "type": "string"
+     },
+     "benchmark_text": {
+      "title": "Benchmark Text",
+      "type": "string"
+     },
+     "disclaimer": {
+      "title": "Disclaimer",
+      "type": "string"
+     },
+     "empty_text": {
+      "title": "Empty Text",
+      "type": "string"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistHoldingOut"
+      },
+      "title": "Holdings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "as_of",
+     "as_of_display",
+     "disclaimer",
+     "benchmark_text",
+     "holdings",
+     "empty_text"
+    ],
+    "title": "ChecklistAuditOut",
+    "type": "object"
+   },
+   "ChecklistCheckOut": {
+    "properties": {
+     "evidence": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "metrics": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistMetricOut"
+      },
+      "title": "Metrics",
+      "type": "array"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "status",
+     "reason",
+     "metrics",
+     "evidence"
+    ],
+    "title": "ChecklistCheckOut",
+    "type": "object"
+   },
+   "ChecklistCitationOut": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "basis_text": {
+      "title": "Basis Text",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "filing_date_display": {
+      "title": "Filing Date Display",
+      "type": "string"
+     },
+     "period_end_display": {
+      "title": "Period End Display",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "period_end_display",
+     "filing_date_display",
+     "basis",
+     "basis_text"
+    ],
+    "title": "ChecklistCitationOut",
+    "type": "object"
+   },
+   "ChecklistGroupOut": {
+    "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistCheckOut"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "checks"
+    ],
+    "title": "ChecklistGroupOut",
+    "type": "object"
+   },
+   "ChecklistHoldingOut": {
+    "properties": {
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistCitationOut"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "copilot_question": {
+      "title": "Copilot Question",
+      "type": "string"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/ChecklistGroupOut"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "has_statements": {
+      "title": "Has Statements",
+      "type": "boolean"
+     },
+     "isin": {
+      "title": "Isin",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/ChecklistSummaryOut"
+     },
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol",
+     "isin",
+     "name",
+     "has_statements",
+     "summary",
+     "notes",
+     "citations",
+     "groups",
+     "copilot_question"
+    ],
+    "title": "ChecklistHoldingOut",
+    "type": "object"
+   },
+   "ChecklistMetricOut": {
+    "properties": {
+     "display": {
+      "title": "Display",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "name",
+     "label",
+     "value",
+     "display"
+    ],
+    "title": "ChecklistMetricOut",
+    "type": "object"
+   },
+   "ChecklistSummaryOut": {
+    "properties": {
+     "flagged": {
+      "title": "Flagged",
+      "type": "integer"
+     },
+     "passed": {
+      "title": "Passed",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "unavailable": {
+      "title": "Unavailable",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "passed",
+     "flagged",
+     "unavailable",
+     "text"
+    ],
+    "title": "ChecklistSummaryOut",
+    "type": "object"
+   },
    "CitationOut": {
     "properties": {
      "kind": {
@@ -6457,6 +6732,54 @@
      }
     },
     "summary": "Preview"
+   }
+  },
+  "/api/fundamentals/audit": {
+   "get": {
+    "description": "The Business and cash quality checklist for each position held on `as_of` (default: today, IST). Point-in-time: only statements\npublic on that day are used. User-scoped. Review triggers about reported statements, never a valuation or advice.",
+    "operationId": "fundamentals_audit_api_fundamentals_audit_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChecklistAuditOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fundamentals Audit"
    }
   },
   "/audit/card": {

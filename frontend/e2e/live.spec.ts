@@ -87,3 +87,19 @@ test("prompt pack round trip: a placeholder reply is accepted, a typed number an
   await verify.click();
   await expect(drawer.getByLabel("Verification result")).toContainText("Not accepted");
 });
+
+test("the checklist section loads from the real API and its Copilot button prefills the drawer", async ({ page }) => {
+  await page.goto("/holdings");
+  await expect(page.getByRole("heading", { name: /Business and cash quality/ })).toBeVisible();
+  await expect(page.getByText(/review triggers computed from reported statements/)).toBeVisible();
+  // the synthetic world has no ingested statements: each held position says so in words and every statement check is unavailable
+  const none = page.getByText("No verified filings ingested for this ISIN yet").first();
+  await expect(none).toBeVisible();
+  await none.click();
+  await expect(page.getByText("UNAVAILABLE").first()).toBeVisible();
+  await page.getByRole("button", { name: "Audit fundamentals in Copilot" }).first().click();
+  const drawer = page.getByRole("complementary", { name: "Copilot" });
+  await expect(drawer.getByLabel("Tool")).toHaveValue("fundamental_researcher");
+  await expect(drawer.getByLabel("Your question")).toHaveValue(/^Audit the fundamentals of /);
+  await expect(drawer.getByLabel("Holding ISIN")).not.toHaveValue("");
+});

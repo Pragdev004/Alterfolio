@@ -272,6 +272,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fundamentals/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fundamentals Audit
+         * @description The Business and cash quality checklist for each position held on `as_of` (default: today, IST). Point-in-time: only statements
+         *     public on that day are used. User-scoped. Review triggers about reported statements, never a valuation or advice.
+         */
+        get: operations["fundamentals_audit_api_fundamentals_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit/card": {
         parameters: {
             query?: never;
@@ -922,6 +943,100 @@ export interface components {
             trades_provided: number;
             /** Trades Without Rates */
             trades_without_rates: number;
+        };
+        /** ChecklistAuditOut */
+        ChecklistAuditOut: {
+            /** As Of */
+            as_of: string;
+            /** As Of Display */
+            as_of_display: string;
+            /** Benchmark Text */
+            benchmark_text: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Empty Text */
+            empty_text: string;
+            /** Holdings */
+            holdings: components["schemas"]["ChecklistHoldingOut"][];
+        };
+        /** ChecklistCheckOut */
+        ChecklistCheckOut: {
+            /** Evidence */
+            evidence: string[];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Metrics */
+            metrics: components["schemas"]["ChecklistMetricOut"][];
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+        };
+        /** ChecklistCitationOut */
+        ChecklistCitationOut: {
+            /** Basis */
+            basis: string;
+            /** Basis Text */
+            basis_text: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Filing Date Display */
+            filing_date_display: string;
+            /** Period End Display */
+            period_end_display: string;
+        };
+        /** ChecklistGroupOut */
+        ChecklistGroupOut: {
+            /** Checks */
+            checks: components["schemas"]["ChecklistCheckOut"][];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** ChecklistHoldingOut */
+        ChecklistHoldingOut: {
+            /** Citations */
+            citations: components["schemas"]["ChecklistCitationOut"][];
+            /** Copilot Question */
+            copilot_question: string;
+            /** Groups */
+            groups: components["schemas"]["ChecklistGroupOut"][];
+            /** Has Statements */
+            has_statements: boolean;
+            /** Isin */
+            isin: string;
+            /** Name */
+            name: string | null;
+            /** Notes */
+            notes: string[];
+            summary: components["schemas"]["ChecklistSummaryOut"];
+            /** Symbol */
+            symbol: string;
+        };
+        /** ChecklistMetricOut */
+        ChecklistMetricOut: {
+            /** Display */
+            display: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Value */
+            value: string | null;
+        };
+        /** ChecklistSummaryOut */
+        ChecklistSummaryOut: {
+            /** Flagged */
+            flagged: number;
+            /** Passed */
+            passed: number;
+            /** Text */
+            text: string;
+            /** Unavailable */
+            unavailable: number;
         };
         /** CitationOut */
         CitationOut: {
@@ -2832,6 +2947,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fundamentals_audit_api_fundamentals_audit_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistAuditOut"];
                 };
             };
             /** @description Validation Error */

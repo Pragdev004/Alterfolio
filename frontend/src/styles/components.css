@@ -198,3 +198,11 @@
 .tab[aria-selected="true"] { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
 .prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; padding: var(--s-3, 0.75rem); border: 1px solid var(--rule, #d9d5cb); font-size: 0.85em; }
 .provider { margin: 0 0 var(--s-4, 1rem); border: 1px solid var(--rule, #d9d5cb); padding: var(--s-3, 0.75rem); }
+
+/* Feature 021: Business and cash quality checklist. */
+.code.muted { opacity: 0.7; }
+.checklist { margin: 0 0 var(--s-3, 0.75rem); border-top: 1px solid var(--rule, #d9d5cb); padding-top: var(--s-2, 0.5rem); }
+.checklist summary { cursor: pointer; }
+.checklist h4 { margin: var(--s-3, 0.75rem) 0 var(--s-1, 0.25rem); }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { margin: 0 0 var(--s-1, 0.25rem); overflow-wrap: anywhere; }

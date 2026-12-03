@@ -10,11 +10,11 @@ export const TOOLS: { id: CopilotTool; label: string }[] = [
 ];
 
 /** Question, date and tool choice shared by Ask and Prompt pack. The date defaults to the server's latest sealed day. */
-export function useToolForm(sealed: string) {
-  const [question, setQuestion] = useState("");
+export function useToolForm(sealed: string, initial?: { question?: string; tool?: CopilotTool; isin?: string } | null) {
+  const [question, setQuestion] = useState(initial?.question ?? "");
   const [asOf, setAsOf] = useState<string | null>(null);
-  const [tool, setTool] = useState<CopilotTool>("auto");
-  const [isin, setIsin] = useState("");
+  const [tool, setTool] = useState<CopilotTool>(initial?.tool ?? "auto");
+  const [isin, setIsin] = useState(initial?.isin ?? "");
   const date = asOf ?? sealed;
   const ready = Boolean(question.trim() && date);
   const body = (): CopilotAskIn | null =>

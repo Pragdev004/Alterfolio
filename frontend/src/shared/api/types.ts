@@ -52,3 +52,5 @@ export interface CopilotAskIn { question: string; as_of: string; tool: CopilotTo
 export interface BreakdownIn { kind: "holding" | "date_range" | "batch" | "cashflow"; isin?: string; from_date?: string; to_date?: string; batch_id?: string; as_of?: string }
 export type CasLatestOut = S["CasLatestOut"];
 export type CasSnapshotOut = S["CasSnapshotOut"];
+export type ChecklistAuditOut = S["ChecklistAuditOut"];
+export type ChecklistHoldingOut = S["ChecklistHoldingOut"];

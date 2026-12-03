@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getJson, postFile, postForm, postJson, sendJson } from "./client";
 import { ApiError } from "./errors";
-import type { AskOut, CasLatestOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { AskOut, CasLatestOut, ChecklistAuditOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -149,3 +149,9 @@ export function useImportCas() {
     onSuccess: (data) => { client.setQueryData(["sources", "cas"], data); void client.invalidateQueries({ queryKey: ["overview"] }); },
   });
 }
+
+
+// ---- Business and cash quality checklist (Feature 021): review triggers from reported statements, formatted by the server. ----
+
+export const useFundamentalsAudit = () =>
+  useQuery({ queryKey: ["fundamentals", "audit"], queryFn: ({ signal }) => getJson<ChecklistAuditOut>("/api/fundamentals/audit", {}, signal), staleTime: 60_000 });

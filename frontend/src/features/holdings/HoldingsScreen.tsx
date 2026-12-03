@@ -6,6 +6,7 @@ import type { HoldingOut, SummaryHolding, SummaryOut } from "../../shared/api/ty
 import { Shown, Unavailable } from "../../shared/ui/Figure";
 import { RefreshFailed, RejectedRowsWarning } from "../../shared/ui/Notices";
 import { StatusCode } from "../../shared/ui/StatusCode";
+import { ChecklistSection } from "./ChecklistSection";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/States";
 
 const listingName = (h: { name: string | null; listings: { symbol: string; exchange: string }[] }) =>
@@ -136,6 +137,7 @@ export function HoldingsScreen() {
           </table>
         )
       )}
+      {s && s.holdings_count > 0 && <ChecklistSection />}
     </>
   );
 }
