@@ -210,6 +210,7 @@ def _to_entry(trade: Trade) -> LedgerEntry:
         name=trade.name,
         charges_provided=trade.charges_provided,
         broker_trade_id=trade.broker_trade_id,
+        import_batch_id=trade.import_batch_id,
     )
 
 

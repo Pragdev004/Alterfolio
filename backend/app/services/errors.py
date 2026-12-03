@@ -52,6 +52,17 @@ class InvalidSourceInputError(LedgerError):
     code = "invalid_source_input"
 
 
+class InvalidBreakdownInputError(LedgerError):
+    code = "invalid_breakdown_input"
+
+
+class BatchNotFoundError(LedgerError):
+    code = "batch_not_found"
+
+    def __init__(self) -> None:
+        super().__init__("import batch not found")
+
+
 class AlreadySupersededError(LedgerError):
     code = "already_superseded"
 

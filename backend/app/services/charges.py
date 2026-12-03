@@ -69,6 +69,32 @@ def realized_totals(report: ChargesReport) -> tuple[Decimal | None, Decimal | No
     return gross, net, None, None
 
 
+def per_trade_charges(entries: list[LedgerEntry], config: ChargesConfig | None) -> tuple[dict, int, int]:
+    """(estimated charges by entry id, trades whose charges were provided, trades with no rates). Only trades that came without
+    charges are estimated; a DP charge falls on the first sell of an ISIN per IST day. One place, shared by the net-of-charges
+    view and the breakdown tool."""
+    out: dict = {}
+    provided = without = 0
+    dp_seen: set = set()
+    for e in canonical_order(entries):
+        if e.charges_provided:
+            provided += 1
+            continue
+        day = e.trade_timestamp.astimezone(IST).date()
+        period = None if config is None else pick_period(config.periods, day)
+        charge = None
+        if period is not None:
+            day_key = (holding_key(e), day)
+            charge = compute_charges(e.side, e.instrument.exchange, e.quantity, e.price_per_unit, period, dp_applies=day_key not in dp_seen)
+            if charge is not None and e.side.value == "SELL":
+                dp_seen.add(day_key)
+        if charge is None:
+            without += 1
+        else:
+            out[e.id] = charge
+    return out, provided, without
+
+
 def estimate_charges(entries: list[LedgerEntry], config: ChargesConfig | None, *, as_of: datetime | None = None,
                      corporate_actions: tuple[CorporateAction, ...] = ()) -> ChargesReport:
     if as_of is not None:
@@ -77,32 +103,15 @@ def estimate_charges(entries: list[LedgerEntry], config: ChargesConfig | None, *
         entries = [e for e in entries if e.trade_timestamp <= as_of]
     gross = fold_ledger(entries, as_of, corporate_actions, strict=False)
 
+    per_trade, provided, without = per_trade_charges(entries, config)
     sums = {k: _ZERO for k in KINDS}
-    estimated = provided = without = 0
-    dp_seen: set[tuple[HoldingKey, object]] = set()
-    net_entries: list[LedgerEntry] = []
-    for e in canonical_order(entries):
-        if e.charges_provided:
-            provided += 1
-            net_entries.append(e)
-            continue
-        period = None if config is None else pick_period(config.periods, e.trade_timestamp.astimezone(IST).date())
-        charge: ChargeBreakdown | None = None
-        if period is not None:
-            day_key = (holding_key(e), e.trade_timestamp.astimezone(IST).date())
-            charge = compute_charges(e.side, e.instrument.exchange, e.quantity, e.price_per_unit, period,
-                                     dp_applies=day_key not in dp_seen)
-            if charge is not None and e.side.value == "SELL":
-                dp_seen.add(day_key)
-        if charge is None:
-            without += 1
-            net_entries.append(e)
-            continue
-        estimated += 1
+    for charge in per_trade.values():
         for k in KINDS:
             sums[k] = MONEY_CONTEXT.add(sums[k], getattr(charge, k))
-        net_entries.append(replace(e, brokerage_fee=MONEY_CONTEXT.add(e.brokerage_fee, charge.brokerage),
-                                   taxes=MONEY_CONTEXT.add(e.taxes, charge.taxes_and_levies)))
+    estimated = len(per_trade)
+    net_entries = [e if e.id not in per_trade else replace(
+        e, brokerage_fee=MONEY_CONTEXT.add(e.brokerage_fee, per_trade[e.id].brokerage),
+        taxes=MONEY_CONTEXT.add(e.taxes, per_trade[e.id].taxes_and_levies)) for e in canonical_order(entries)]
     net = fold_ledger(net_entries, as_of, corporate_actions, strict=False)
 
     net_hold = {h.key: h for h in net.holdings}

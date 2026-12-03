@@ -30,6 +30,7 @@ class LedgerEntry:
     name: str | None = None
     charges_provided: bool = True  # False: the stored 0 fees/taxes are unknown (imported rows)
     broker_trade_id: str | None = None  # orders same-instant imported rows by content, never by upload order (Feature 016)
+    import_batch_id: UUID | None = None  # the upload that brought an imported row (Feature 019 breakdown by batch)
 
 
 def holding_key(entry: LedgerEntry) -> HoldingKey:
