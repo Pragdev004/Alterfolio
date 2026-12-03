@@ -15,6 +15,7 @@ from app.domain.numeric import MONEY_CONTEXT
 from app.domain.timezones import IST
 from app.services.charges import estimate_charges
 from app.services.charges_config import ChargesConfig
+from app.services.fundamentals_store import NONE_INGESTED, FundamentalsStore
 from app.services.holdings import Holding, fold_ledger, unmatched_sell_count
 from app.services.import_coverage import DateRange, find_gaps, merge_ranges
 from app.services.ledger import LedgerService
@@ -90,6 +91,7 @@ def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportServ
 MAX_HOLDINGS = 5
 _WORDS = re.compile(r"[A-Za-z0-9&\-]+")
 RESEARCH_SOURCE = "fundamental_researcher"
+STATEMENT_SOURCE = "statements"
 _PREFIX = re.compile(r"^([a-z][a-z_]{1,19}):(.+)$")
 
 
@@ -105,15 +107,30 @@ def pick_holdings(holdings: Sequence[Holding], *, holding_isin: str | None, ques
     return [h for h in holdings if any(i.symbol.upper() in words for i in h.listings)][:MAX_HOLDINGS]
 
 
-def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, holding_isin: str | None = None) -> QuantTool:
-    """Ledger context for the holding(s) in question at the as-of day: quantity, average cost, invested, cost weight, realized P&L.
-    Prices are not part of it (see Holdings for the latest valuation), so no valuation or prediction can come from these facts."""
+CORE_STATEMENT_LINES = ("revenue", "net_profit", "operating_cash_flow", "capex", "total_debt", "total_equity")
+NOT_INGESTED_EXTRA = "Promoter pledge and auditor remarks are not ingested, so nothing is said about them."
 
-    def tool(user_id: UUID, as_of: date) -> Sequence[Fact]:
+
+def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, holding_isin: str | None = None,
+                                fundamentals: FundamentalsStore | None = None) -> QuantTool:
+    """Ledger context for the holding(s) in question at the as-of day (quantity, average cost, invested, cost weight, realized P&L),
+    plus the latest ANNUAL statement lines public on or before that day when ingested. Prices are not part of it, so no valuation or
+    prediction can come from these facts. `tool.notes(user_id, as_of)` returns the plain-text caveats owed to the reader."""
+
+    def chosen_for(user_id: UUID, as_of: date):
         cutoff = end_of_day(as_of)
         entries = [e for e in ledger.entries(user_id=user_id) if e.trade_timestamp <= cutoff]
         summary = fold_ledger(entries, cutoff, ledger.corporate_actions, strict=False)
-        chosen = pick_holdings(summary.holdings, holding_isin=holding_isin, question=question)
+        return summary, cutoff, pick_holdings(summary.holdings, holding_isin=holding_isin, question=question)
+
+    def latest_annual(isin: str | None, as_of: date):
+        if fundamentals is None or not isin:
+            return None
+        annual = [r for r in fundamentals.records_as_of(isin, as_of) if r.period_kind == "ANNUAL"]
+        return max(annual, key=lambda r: r.period_end) if annual else None
+
+    def tool(user_id: UUID, as_of: date) -> Sequence[Fact]:
+        summary, cutoff, chosen = chosen_for(user_id, as_of)
         if not chosen:
             return (Fact(name="position.selected", value=UNAVAILABLE, source=RESEARCH_SOURCE, as_of=as_of, unit="COUNT"),)
         total = Decimal(0)
@@ -134,8 +151,38 @@ def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, 
             r = realized.get(h.key)
             if r is not None:  # never sold means nothing was realized: no fact, rather than a made-up zero
                 add("realized_pnl", UNAVAILABLE if r.realized_pnl is None else str(r.realized_pnl), "INR")
+            if fundamentals is None:  # statements not wired: the ledger facts above are all there is
+                continue
+            record = latest_annual(h.key.isin, as_of)
+            f = f"fundamentals.{_symbol(h)}"
+            if record is None:
+                facts.append(Fact(name=f"{f}.statements", value=UNAVAILABLE, source=STATEMENT_SOURCE, as_of=as_of, unit="COUNT"))
+                continue
+            for line in CORE_STATEMENT_LINES:
+                value = record.metrics.get(line)
+                facts.append(Fact(name=f"{f}.{line}", value=UNAVAILABLE if value is None else format(value, "f"),
+                                  source=f"statement:{record.doc_id}", as_of=as_of, unit="INR"))
         return tuple(facts)
 
+    def notes(user_id: UUID, as_of: date) -> tuple[str, ...]:
+        _, _, chosen = chosen_for(user_id, as_of)
+        out: list[str] = []
+        if fundamentals is None:
+            return ()
+        for h in chosen:
+            record = latest_annual(h.key.isin, as_of)
+            if record is None:
+                out.append(f"{_symbol(h)}: {NONE_INGESTED}.")
+                continue
+            how = ("published by the exchange" if record.filing_date_basis == "EXCHANGE" else
+                   "an assumed date (period end plus a fixed lag), not published by the exchange")
+            out.append(f"{_symbol(h)}: the latest annual statement is for the year ended {record.period_end.isoformat()}, "
+                       f"treated as public from {record.filing_date.isoformat()} ({how}).")
+        if chosen:
+            out.append(NOT_INGESTED_EXTRA)
+        return tuple(out)
+
+    tool.notes = notes  # type: ignore[attr-defined]
     return tool
 
 
@@ -159,9 +206,9 @@ def describe_passage(chunk_id: str, source_id: str, published_at: datetime) -> d
 # ---- assembly shared by every route that asks a question ------------------------------------------------------------------
 
 def assemble_tools(base_tools, *, ledger: LedgerService, importer: TradebookImportService, charges_config: ChargesConfig | None,
-                   question: str, holding_isin: str | None = None):
+                   question: str, holding_isin: str | None = None, fundamentals: FundamentalsStore | None = None):
     """The quant tools plus the two Copilot tools, and a function giving the notes owed to the reader for the intents that ran."""
-    researcher = fundamental_researcher_tool(ledger=ledger, question=question, holding_isin=holding_isin)
+    researcher = fundamental_researcher_tool(ledger=ledger, question=question, holding_isin=holding_isin, fundamentals=fundamentals)
     tools = {**base_tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config),
              "fundamental_researcher": researcher}
 
@@ -170,7 +217,7 @@ def assemble_tools(base_tools, *, ledger: LedgerService, importer: TradebookImpo
         if "digital_auditor" in intents:
             notes += auditor_caveats(charges_config)
         if "fundamental_researcher" in intents:
-            notes += researcher_caveats(researcher(user_id, as_of))
+            notes += researcher_caveats(researcher(user_id, as_of)) + researcher.notes(user_id, as_of)
         return notes
 
     return tools, notes_for

@@ -17,5 +17,6 @@ class Settings(BaseSettings):
     statutory_charges_path: str = "config/statutory_charges.toml"  # rates for the net-of-charges view (Feature 017)
     config_dir: str = "config"  # universe and reviewed corporate-action files (Feature 020)
     reference_dir: str = "data/reference"  # niftyindices constituent files, fetched by scripts/fetch_reference.py
+    fundamentals_dir: str = "data/reference/fundamentals"  # statement records written by scripts/fetch_fundamentals.py (Feature 020)
     quote_stale_after_days: int = 7  # a quote older than this is reported STALE and not valued
     market_timeout_seconds: float = 3.0

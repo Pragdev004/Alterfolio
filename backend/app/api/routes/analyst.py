@@ -43,7 +43,7 @@ def ask_route(
 ):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     tools, caveats = quant_tools_with_caveats(analysis.analyse)
-    tools, notes_for = assemble_tools(tools, ledger=ledger, importer=importer, charges_config=charges_config, question=body.question)
+    tools, notes_for = assemble_tools(tools, ledger=ledger, importer=importer, charges_config=charges_config, question=body.question, fundamentals=request.app.state.fundamentals)
     llm = build_llm(request)  # injected test LLM, the in-app selection (consent and key gated), else the environment default
     answer = ask(user_id, body.question, body.as_of, llm=llm, tools=tools, retriever=request.app.state.retriever, render=render_fact)
     # `answer_source` tells the reader whether the words came from the offline template or from a language model.

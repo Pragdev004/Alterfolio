@@ -80,11 +80,11 @@ def breakdown(
 
 # ---- ask and preview --------------------------------------------------------------------------------------------------------
 
-def _tools(body: CopilotAskIn, analysis, ledger, importer, config):
+def _tools(body: CopilotAskIn, analysis, ledger, importer, config, fundamentals=None):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     base, caveats = quant_tools_with_caveats(analysis.analyse)
     tools, notes_for = assemble_tools(base, ledger=ledger, importer=importer, charges_config=config, question=body.question,
-                                      holding_isin=body.holding_isin)
+                                      holding_isin=body.holding_isin, fundamentals=fundamentals)
     return tools, caveats, notes_for
 
 
@@ -103,7 +103,7 @@ def preview(
     config=Depends(get_charges_config),
 ):
     """What would be sent, exactly, without calling any model: the facts, the passages and the prompt text the model would receive."""
-    tools, _, _ = _tools(body, analysis, ledger, importer, config)
+    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
     capture = CaptureLLM()
     answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
                  render=render_fact, forced=TOOL_ROUTES[body.tool])
@@ -132,7 +132,7 @@ def copilot_ask(
     config=Depends(get_charges_config),
 ):
     """Answer with the chosen tool. Same guards as every answer (numbers, meaning, advice); the response also says what was sent."""
-    tools, caveats, notes_for = _tools(body, analysis, ledger, importer, config)
+    tools, caveats, notes_for = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
     inner = build_llm(request)  # 409 consent_required / 503 not configured are raised here, before any model exists
     provider = describe_provider(request, inner)
     recorder = RecordingLLM(inner, guard_egress=provider.kind == "hosted")
@@ -174,7 +174,7 @@ def make_pack(
     config=Depends(get_charges_config),
 ):
     """A number-locked prompt for a chat outside this app. Holds only the tool's facts and passages; the server keeps what it showed."""
-    tools, _, _ = _tools(body, analysis, ledger, importer, config)
+    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
     capture = CaptureLLM()
     answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
                  render=render_fact, forced=TOOL_ROUTES[body.tool])
