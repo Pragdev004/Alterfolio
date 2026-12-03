@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
+from app.analyst.classify import INTENTS
 from app.analyst.types import UNAVAILABLE, Fact
 
 QuantTool = Callable[[UUID, date], Sequence[Fact]]
@@ -25,4 +26,4 @@ def _unwired(intent: str) -> QuantTool:
 
 def unwired_tools() -> QuantTools:
     """Default wiring: the quant analyses need assembled inputs no read-only service provides yet (plan 010 D2)."""
-    return {intent: _unwired(intent) for intent in ("bias_cost", "luck_test", "regime_split", "backtest")}
+    return {intent: _unwired(intent) for intent in INTENTS}

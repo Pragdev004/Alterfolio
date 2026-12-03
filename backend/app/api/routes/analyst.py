@@ -9,8 +9,11 @@ from app.analyst.llm import TemplateLLM
 from app.analyst.service import ask, llm_from_provider
 from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
 from app.api.display import render_fact
-from app.api.deps import get_analysis_service, get_current_user_id
+from app.api.copilot_tools import auditor_caveats, digital_auditor_tool
+from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
+from app.services.ledger import LedgerService
 from app.services.portfolio_analysis import PortfolioAnalysisService
+from app.services.tradebook_import import TradebookImportService
 
 router = APIRouter(prefix="/api/analyst")
 
@@ -34,9 +37,13 @@ def ask_route(
     request: Request,
     user_id: UUID = Depends(get_current_user_id),
     analysis: PortfolioAnalysisService = Depends(get_analysis_service),
+    ledger: LedgerService = Depends(get_ledger),
+    importer: TradebookImportService = Depends(get_import_service),
+    charges_config=Depends(get_charges_config),
 ):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     tools, caveats = quant_tools_with_caveats(analysis.analyse)
+    tools = {**tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config)}
     provider = os.environ.get("AI_PROVIDER", "none")
     # The offline template renders facts through the display formatter, so its text matches the analysis API (whole percents, INR).
     try:
@@ -45,4 +52,5 @@ def ask_route(
         raise HTTPException(status_code=503, detail={"code": "ai_provider_not_configured", "message": str(exc)}) from exc
     answer = ask(user_id, body.question, body.as_of, llm=llm, tools=tools, retriever=request.app.state.retriever, render=render_fact)
     # `answer_source` tells the reader whether the words came from the offline template or from a language model.
-    return {**apply_caveats(answer, caveats()).to_dict(), "answer_source": "template" if isinstance(llm, TemplateLLM) else "llm"}
+    notes = caveats() + (auditor_caveats(charges_config) if "digital_auditor" in answer.provenance.get("intents", []) else ())
+    return {**apply_caveats(answer, notes).to_dict(), "answer_source": "template" if isinstance(llm, TemplateLLM) else "llm"}
