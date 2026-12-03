@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -7,11 +7,13 @@ from app.api.charges_presenter import present_charges
 from app.api.deps import get_charges_config, get_current_user_id, get_ledger, get_summary_service
 from app.schemas.charges import ChargesOut
 from app.services.charges import estimate_charges
-from app.schemas.summary import QuoteOut, SummaryHoldingOut, SummaryOut
+from app.domain.display import freshness_text, pacing_text
+from app.domain.pacing import pace
+from app.schemas.summary import FreshnessOut, PacingOut, QuoteOut, SummaryHoldingOut, SummaryOut
 from app.schemas.trade import HoldingOut, ListingOut
 from app.services.errors import HistoricalValuationUnsupportedError, InvalidTradeError
 from app.services.ledger import LedgerService
-from app.services.portfolio_summary import PortfolioSummaryService, QuoteStatus, ValuedHolding
+from app.services.portfolio_summary import PortfolioSummaryService, QuoteStatus, ValuedHolding, freshness_of
 
 router = APIRouter(prefix="/portfolio")
 
@@ -63,6 +65,21 @@ def _summary_holding(v: ValuedHolding) -> SummaryHoldingOut:
     )
 
 
+def _freshness(s) -> FreshnessOut:
+    f = freshness_of(s)
+    return FreshnessOut(
+        flag=f.flag, sources=list(f.sources), newest_price_at=f.newest_price_at, oldest_price_at=f.oldest_price_at,
+        stale_count=f.stale_count, missing_count=f.missing_count,
+        text=freshness_text(f.flag, f.holdings_count, f.stale_count, f.missing_count, list(f.sources), f.newest_price_at, f.oldest_price_at))
+
+
+def _pacing(now: datetime) -> PacingOut:
+    p = pace(now)
+    open_at = None if p.next_open is None else p.next_open.astimezone(timezone.utc)  # every API timestamp is UTC
+    return PacingOut(market_state=p.market_state.value, refresh_after_seconds=p.refresh_after_seconds, next_open=open_at,
+                     text=pacing_text(p.market_state.value, p.next_open))
+
+
 @router.get("/charges", response_model=ChargesOut)
 def charges(
     as_of: datetime | None = None,
@@ -98,4 +115,6 @@ def summary(
         total_unrealized_pnl=s.total_unrealized_pnl,
         cost_basis_complete=s.cost_basis_complete,
         holdings=[_summary_holding(v) for v in s.holdings],
+        freshness=_freshness(s),
+        pacing=_pacing(s.valuation_time),
     )

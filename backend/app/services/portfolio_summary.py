@@ -95,6 +95,34 @@ def _judge(
     return QuoteStatus.VALUED, q
 
 
+@dataclass(frozen=True)
+class Freshness:
+    flag: str  # CURRENT, PARTIAL, STALE or UNAVAILABLE
+    sources: tuple[str, ...]
+    newest_price_at: datetime | None
+    oldest_price_at: datetime | None
+    stale_count: int
+    missing_count: int  # holdings with no quote at all (not found, provider error, invalid)
+    holdings_count: int
+
+
+def freshness_of(summary: "PortfolioSummary") -> Freshness:
+    """How current the prices behind a valuation are. Derived from the quotes actually used; never invented."""
+    rows = summary.holdings
+    valued = [r for r in rows if r.quote_status is QuoteStatus.VALUED and r.quote is not None]
+    stale = sum(1 for r in rows if r.quote_status is QuoteStatus.STALE)
+    missing = len(rows) - len(valued) - stale
+    times = [r.quote.price_timestamp for r in valued]
+    if not rows or len(valued) == len(rows):
+        flag = "CURRENT"
+    elif valued:
+        flag = "PARTIAL"
+    else:
+        flag = "STALE" if stale else "UNAVAILABLE"
+    return Freshness(flag, tuple(sorted({r.quote.source for r in valued})), max(times, default=None), min(times, default=None),
+                     stale, missing, len(rows))
+
+
 def value_holdings(
     holdings: Sequence[Holding],
     outcomes: dict[Instrument, QuoteOutcome],

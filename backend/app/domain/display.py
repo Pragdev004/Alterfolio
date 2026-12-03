@@ -189,6 +189,33 @@ def format_metric(value: str, unit: str) -> str:
     return value
 
 
+def pacing_text(market_state: str, next_open: datetime | None) -> str:
+    """One sentence on how often prices are looked at again (Feature 017)."""
+    if market_state == "OPEN":
+        return "The market is open. Prices are checked about once a minute, not every second."
+    when = "" if next_open is None else f" ({format_datetime_ist(next_open)})"
+    return f"The market is closed. Prices are not refreshed until it opens{when}. Exchange holidays are not modelled."
+
+
+def freshness_text(flag: str, holdings: int, stale: int, missing: int, sources: list[str], newest: datetime | None,
+                   oldest: datetime | None) -> str:
+    """One sentence on how current the prices behind a valuation are (Feature 017)."""
+    if holdings == 0:
+        return "No holdings to value."
+    src = " and ".join(sources) if sources else "the data provider"
+    if flag == "CURRENT" and newest is not None:
+        span = format_datetime_ist(newest) if oldest is None or oldest == newest else             f"between {format_datetime_ist(oldest)} and {format_datetime_ist(newest)}"
+        return f"Prices from {src}, as of {span}."
+    if flag == "PARTIAL" and newest is not None:
+        n = stale + missing
+        # PARTIAL means some holdings are priced and some are not, so there are at least two: "holdings" is always plural.
+        return (f"{n} of {holdings} holdings {'have' if n != 1 else 'has'} no current price and {'are' if n != 1 else 'is'} not valued. "
+                f"The others use prices from {src}, as of {format_datetime_ist(newest)}.")
+    if flag == "STALE":
+        return "Every available price is older than the allowed age, so none is used."
+    return "No price could be fetched, so nothing is valued."
+
+
 def format_plain(value: str | Decimal) -> str:
     """The exact decimal without exponent or trailing zeros (quantities): '10.000000' -> '10'. No rounding."""
     d = Decimal(value)

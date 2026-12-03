@@ -44,6 +44,31 @@ class SummaryHoldingOut(HoldingOut):
         return {"market_value": why, "unrealized_pnl": why}
 
 
+class FreshnessOut(WithDisplay):
+    """How current the prices behind this valuation are (Feature 017)."""
+
+    flag: Literal["CURRENT", "PARTIAL", "STALE", "UNAVAILABLE"]
+    text: str
+    sources: list[str]
+    newest_price_at: WhenOut | None
+    oldest_price_at: WhenOut | None
+    stale_count: int
+    missing_count: int
+
+    def unavailable_reasons(self) -> dict[str, str]:
+        return {"newest_price_at": "No price was used.", "oldest_price_at": "No price was used."}
+
+
+class PacingOut(WithDisplay):
+    """When to look again. The client uses `refresh_after_seconds` as its refetch interval and keeps no clock logic."""
+
+    market_state: Literal["OPEN", "CLOSED"]
+    refresh_after_seconds: int
+    text: str
+    next_open: WhenOut | None
+    holidays_modelled: bool = False
+
+
 class SummaryOut(WithDisplay):
     schema_version: Literal[1] = 1
     basis: Literal["CURRENT"] = "CURRENT"
@@ -57,6 +82,8 @@ class SummaryOut(WithDisplay):
     total_unrealized_pnl: MoneyOut | None
     cost_basis_complete: bool
     holdings: list[SummaryHoldingOut]
+    freshness: FreshnessOut
+    pacing: PacingOut
 
     def unavailable_reasons(self) -> dict[str, str]:
         why = f"Only {self.valued_holdings_count} of {self.holdings_count} holdings could be priced."

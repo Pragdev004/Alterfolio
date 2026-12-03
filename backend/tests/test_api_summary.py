@@ -72,6 +72,16 @@ def test_empty_portfolio_is_complete_zeros_not_an_error(client, market):
         "valuation_time_display": "2 Mar 2026, 15:30 IST", "total_invested_display": "₹0.00",
         "total_market_value_display": "₹0.00", "total_unrealized_pnl_display": "₹0.00",
         "valuation_text": "0 of 0 holdings valued", "incomplete_cost_basis_count": 0, "status_label": "COMPLETE", "status_text": "",
+        # Feature 017 (additive): freshness of the prices and when to look again. 15:30 IST is the close, so the market is CLOSED.
+        "freshness": {
+            "flag": "CURRENT", "text": "No holdings to value.", "sources": [], "newest_price_at": None, "oldest_price_at": None,
+            "stale_count": 0, "missing_count": 0, "newest_price_at_display": "Unavailable",
+            "newest_price_at_unavailable_reason": "No price was used.", "oldest_price_at_display": "Unavailable",
+            "oldest_price_at_unavailable_reason": "No price was used."},
+        "pacing": {
+            "market_state": "CLOSED", "refresh_after_seconds": 3600, "next_open": "2026-03-03T03:45:00Z", "holidays_modelled": False,
+            "text": "The market is closed. Prices are not refreshed until it opens (3 Mar 2026, 09:15 IST). Exchange holidays are not modelled.",
+            "next_open_display": "3 Mar 2026, 09:15 IST"},
     }
     assert market.calls == []
 
