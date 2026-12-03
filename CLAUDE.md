@@ -141,8 +141,12 @@ Frontend (from `frontend/`): `npm run dev|test|lint|typecheck|build|e2e`; `npm r
   asked or the task requires a documented context update.
 
 ## 8. Git Workflow
-Branch `main`; Feature 001 is committed (`0df5c49`); Feature 002 is committed (`e7da01c`); Feature 003 is committed (`0068438`); Feature 004 is committed (`e7010bc`); Feature 005 is committed (steps 1-6: `acac749`, `55a03de`; owner review pending; D7 decided, `trial_count` recorded). Feature 015 is committed (`4794135`, `9e3a3cd`, `241cb01`, `eb5aa0a` + docs), not pushed.
-Never push without explicit user approval. Markdown docs must stay
+Branch `main` is pushed to `origin/main` (`https://github.com/Pragdev004/Alterfolio.git`, PUBLIC) at `5709922` (Features 001-021;
+pushed 2026-12-03, a fast-forward from `ba5b374`, no force). Anything committed after `5709922` is local until pushed.
+Commits: 001 `0df5c49`; 002 `e7da01c`; 003 `0068438`; 004 `e7010bc`; 005 `acac749` + `55a03de` (owner review pending; D7 decided,
+`trial_count` recorded); 015 `4794135`..`eb5aa0a` + docs; 016-019 see each plan/spec; 020 `69dd4f2`..`d809bf0` + docs `93f0f3e`;
+021 `7e7e620`..`5709922`.
+Never push without explicit user approval (given once for `5709922`; ask again for later commits). Markdown docs must stay
 under 200 lines. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## 9. Operating rules
@@ -171,7 +175,7 @@ under 200 lines. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@ant
   verified against niftyindices (`1eb8c8a`, `isin_source` in the toml); corporate actions still unreviewed (pending 014 Task 3), so
   luck stays Unavailable for them. The other universe ISINs are from memory.
 - Nifty 50 (020): the API builds its `AnalysisConfig` per user from `config/` and `data/reference/` (`services/analysis_config_builder.py`); the snapshot is static and survivorship-flagged; absent files mean Unavailable. No document retriever is wired into the API (`app.state.retriever`): an approved boundary test keeps the Ollama embedder out of the API; the researcher's statement facts come from `data/reference/fundamentals/` instead.
-- niftyindices CSVs are no longer tracked (`backend/data/reference/` is gitignored; `scripts/fetch_reference.py` refetches) but old copies remain in git history: scrub before making the repo public (owner decision).
+- niftyindices CSVs are untracked on `HEAD` (`e14a5e7` stopped tracking them; `backend/data/reference/` is gitignored and `scripts/fetch_reference.py` refetches), but the commit that added them (`1eb8c8a`) is already on the PUBLIC `origin/main`, so the old copies stay visible in history. Removing them needs a history rewrite and a force push (owner decision, not done).
 - PAN (018): only `XXXXX1234E` is stored; never log, return, echo or hash a raw PAN (`SecretStr`, fixed error text, tests scan DB and logs). Typed balances are append-only, dated, labelled as entered.
 - Net-of-charges (017): the shipped rates are a best recollection, not verified; outputs are labelled `UNVERIFIED_RATES`. Verify against exchange/SEBI/broker pages, then set `verified_on`. DP charge ships as 0 (not included). Exchange holidays are not modelled by pacing.
 - Splits/bonuses (020: `config/corporate_actions_candidates.toml` is fetched, NOT applied; copy checked entries over by hand): `config/ledger_corporate_actions.toml` (empty until the owner fills it from the NSE list) adjusts quantity in the fold, import validator and holdings for real server runs only. Prices in the analyses stay unadjusted, so listings with a known action are still excluded from luck.
