@@ -47,3 +47,6 @@ backend/set-test-env.sh
 # personal working notes
 docs/reports/progress-*.md
 backend/harness_demo/
+
+# Reference data: fetched by backend/scripts/fetch_reference.py, never committed (014)
+backend/data/reference/
