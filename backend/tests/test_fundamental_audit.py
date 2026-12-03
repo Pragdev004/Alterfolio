@@ -89,6 +89,13 @@ def test_banks_and_financials_are_not_judged_on_industrial_ratios():
     assert status(r, "return_consistency") == PASS
 
 
+def test_a_banks_cash_flow_is_not_read_as_business_cash_so_those_checks_are_unavailable():
+    r = audit(inputs(is_financial=True, trades=(TradeEvent(date(2024, 4, 1), "BUY", D("10"), D("100")), TradeEvent(date(2024, 9, 1), "BUY", D("10"), D("70")))))
+    for cid in ("cash_conversion", "owner_earnings", "growth_divergence", "position_cross_check"):
+        assert status(r, cid) == UNAVAILABLE and "deposits and loans" in r.check(cid).reason
+    assert status(r, "earnings_streak") == PASS and status(r, "filing_freshness") == PASS  # what does apply still runs
+
+
 def test_earnings_yield_needs_a_configured_benchmark_a_price_and_shares():
     assert "G-Sec" in audit(inputs()).check("earnings_yield").reason
     assert "market price" in audit(inputs(benchmark_yield=D("0.07"))).check("earnings_yield").reason

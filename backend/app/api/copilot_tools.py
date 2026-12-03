@@ -153,7 +153,8 @@ def audit_facts(ha: HoldingAudit, as_of: date) -> list[Fact]:
 
 def audit_notes(ha: HoldingAudit) -> list[str]:
     """The reason behind every check that did not pass, in words, plus what the reader must know about the data."""
-    notes = [f"{ha.symbol} - {CHECK_LABELS[c.id]}: {c.status}. {c.reason}".rstrip(".") + "." for c in ha.audit.checks if c.status != PASS and c.reason]
+    notes = [f"{ha.symbol} - {CHECK_LABELS[c.id]}: {c.status}. {c.reason[0].upper() + c.reason[1:]}".rstrip(".") + "."
+             for c in ha.audit.checks if c.status != PASS and c.reason]
     if not ha.sector_known:
         notes.append(f"{ha.symbol}: its industry is not in the reference files, so ratios that do not suit banks may be shown for a bank.")
     return notes

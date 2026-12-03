@@ -18,6 +18,8 @@ GRAHAM, BUFFETT, GOVERNANCE, POSITION = "GRAHAM", "BUFFETT", "GOVERNANCE", "POSI
 ANNUAL = "ANNUAL"
 _ZERO, _ONE = Decimal(0), Decimal(1)
 NOT_MEANINGFUL_FINANCIAL = "not meaningful for banks and other financial companies, whose balance sheets work differently"
+NOT_MEANINGFUL_FINANCIAL_CASH = ("not meaningful for banks and other financial companies: their operating cash flow mostly reflects deposits and "
+                                 "loans, not cash earned by the business")
 
 
 @dataclass(frozen=True)
@@ -210,6 +212,8 @@ def earnings_yield(inputs: AuditInputs, t: Thresholds) -> CheckResult:
 # ---- Buffett ------------------------------------------------------------------------------------------------------------------
 
 def cash_conversion(inputs: AuditInputs, t: Thresholds) -> CheckResult:
+    if inputs.is_financial:
+        return _na("cash_conversion", BUFFETT, NOT_MEANINGFUL_FINANCIAL_CASH)
     have = [s for s in _have(_annual(inputs), "net_profit", "operating_cash_flow") if s.lines["net_profit"] > _ZERO]
     if why := _years_needed(have, t, "operating cash flow and positive net profit"):
         return _na("cash_conversion", BUFFETT, why)
@@ -222,6 +226,8 @@ def cash_conversion(inputs: AuditInputs, t: Thresholds) -> CheckResult:
 
 
 def owner_earnings(inputs: AuditInputs, t: Thresholds) -> CheckResult:
+    if inputs.is_financial:
+        return _na("owner_earnings", BUFFETT, NOT_MEANINGFUL_FINANCIAL_CASH)
     annual = _annual(inputs)
     have = _have(annual, "net_profit", "depreciation", "capex")
     if not have:
@@ -269,6 +275,8 @@ def filing_freshness(inputs: AuditInputs, t: Thresholds) -> CheckResult:
 
 
 def growth_divergence(inputs: AuditInputs, t: Thresholds) -> CheckResult:
+    if inputs.is_financial:
+        return _na("growth_divergence", GOVERNANCE, NOT_MEANINGFUL_FINANCIAL_CASH)
     annual = _annual(inputs)
     if len(annual) < 2:
         return _na("growth_divergence", GOVERNANCE, "needs two annual statements")
@@ -305,6 +313,8 @@ def auditor_qualification(inputs: AuditInputs, t: Thresholds) -> CheckResult:
 def position_cross_check(inputs: AuditInputs, t: Thresholds) -> CheckResult:
     """Buys that averaged down (price below the running average cost) while the latest annual statement public that day showed falling
     operating cash flow or rising debt against the year before."""
+    if inputs.is_financial:
+        return _na("position_cross_check", POSITION, NOT_MEANINGFUL_FINANCIAL_CASH)  # its test uses cash flow and debt
     if not inputs.trades_comparable:
         return _na("position_cross_check", POSITION, "a split or bonus changed the share price basis, so buy prices cannot be compared")
     trades = sorted((x for x in inputs.trades if x.when <= inputs.as_of), key=lambda x: (x.when, x.side != "BUY"))
