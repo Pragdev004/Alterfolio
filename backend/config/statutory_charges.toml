@@ -1,0 +1,23 @@
+# Statutory charges on equity DELIVERY trades (Feature 017). YOU verify these; the code assumes nothing.
+#
+# `verified_on` is empty as shipped: the figures below are a best recollection, NOT checked against the exchanges, SEBI or your
+# broker's charge page. While it is empty every net-of-charges output is labelled "rates not verified". After you check each
+# number, set verified_on = "YYYY-MM-DD" (the day you checked) and update `source`.
+#
+# Each *_pct is a percentage of turnover (0.1 = 0.1%). A period applies from effective_from until the next period begins; a trade
+# dated before the first period has no rates and its charges are reported as unavailable. Quote every number as a string.
+# dp_sell_per_isin_day: flat amount (taxes included) charged once per ISIN per sell day; "0" means NOT included (the output says so).
+verified_on = ""
+source = "owner to fill in: exchange circulars, SEBI, broker charge page"
+
+[[period]]
+effective_from = "2020-07-01"
+stt_buy_pct = "0.1"
+stt_sell_pct = "0.1"
+stamp_buy_pct = "0.015"
+sebi_pct = "0.0001"
+gst_pct = "18"
+brokerage_pct = "0"
+exchange_txn_pct_nse = "0.00297"
+exchange_txn_pct_bse = "0.00375"
+dp_sell_per_isin_day = "0"
