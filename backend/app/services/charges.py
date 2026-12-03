@@ -96,12 +96,12 @@ def estimate_charges(entries: list[LedgerEntry], config: ChargesConfig | None, *
     totals = None
     if estimated:
         totals = {**sums, "total": sum(sums.values(), _ZERO)}
-    if config is None or (estimated == 0 and without > 0):
+    if estimated == 0 and without == 0:
+        status = "NOT_NEEDED"  # every trade came with its own charges: net equals gross, with or without a rates file
+    elif estimated == 0:
         status = "UNAVAILABLE"  # no rates at all, or none for any trade that needed them
     elif without > 0:
         status = "PARTIAL"  # some trades were charged, some had no rates for their date or exchange
-    elif estimated == 0:
-        status = "NOT_NEEDED"  # every trade came with its own charges: net equals gross
     else:
         status = "ESTIMATED"
     return ChargesReport(status, config, totals, estimated, provided, without, holdings, realized)

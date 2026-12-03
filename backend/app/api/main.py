@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.routes import analysis, analyst, health, imports, portfolio, sources, trades
+from app.api.routes import analysis, analyst, health, imports, overview, portfolio, sources, trades
 from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
@@ -93,6 +93,7 @@ def create_app(
     app.include_router(imports.router)
     app.include_router(portfolio.router)
     app.include_router(sources.router)
+    app.include_router(overview.router)
     app.include_router(analyst.router)
     app.include_router(analysis.router)
     return app
