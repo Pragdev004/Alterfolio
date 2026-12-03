@@ -28,5 +28,14 @@ for a local model. A hosted model needs your key (kept in process memory, gone o
 Your ledger lives in the `dbdata` volume. Back it up with `docker compose exec db pg_dump -U alterfolio alterfolio > backup.sql`.
 Market data comes from Yahoo through the backend, so the backend container needs outbound internet.
 
+## Reference data
+The backend mounts `backend/data/reference` read-only. Fetch on the host (needs `pip install -c constraints.txt -e ".[ingest]"`):
+`python scripts/fetch_reference.py --corporate-actions --index-bars` and `python scripts/fetch_fundamentals.py`. Candidates in
+`config/corporate_actions_candidates.toml` are never applied until you copy them into `ledger_corporate_actions.toml`.
+Without these files the Nifty baseline and statement facts are reported as unavailable. CAS import needs the `cas` extra in the image.
+
+## Verified on the development machine (2026-12-03)
+Real PostgreSQL 16.2 + pgvector (migrations to 0006, full suite) and a real browser against the real backend through the Vite proxy.
+
 ## Not verified
-Docker build and run; nginx rules; the Ollama profile; migrations 0004 and 0005 on live PostgreSQL.
+Docker build and run; nginx rules; the Ollama profile (including a pack round trip against a real local model); a real CAS PDF.

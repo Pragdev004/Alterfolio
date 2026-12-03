@@ -24,6 +24,10 @@ services:
       ALTERFOLIO_DATABASE_URL: postgresql+psycopg://alterfolio:${POSTGRES_PASSWORD}@db:5432/alterfolio
       AI_PROVIDER: ${AI_PROVIDER:-none}
       AI_OLLAMA_URL: ${AI_OLLAMA_URL:-http://ollama:11434}
+    volumes:
+      # Reference data fetched on the host by scripts/fetch_reference.py and scripts/fetch_fundamentals.py (Nifty 50 files, statements).
+      # Read-only: the app never writes it. Without it the Nifty baseline and statements are reported as unavailable, never guessed.
+      - ./backend/data/reference:/app/data/reference:ro
     expose: ["8000"]
 
   web:
