@@ -103,3 +103,27 @@ class CopilotAnswerOut(BaseModel):
     intents: list[str]
     sources: list[DocumentOut]  # the cited passages, each with its type, date and document id
     egress: EgressOut
+
+
+class PackOut(BaseModel):
+    pack_id: str
+    expires_in_minutes: int
+    tool: str
+    intents: list[str]
+    facts: list[FactOut]
+    documents: list[DocumentOut]
+    prompt: str  # paste this into your own chat; it leaves this computer only by your hand
+    instructions: list[str]
+
+
+class PackVerifyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pack_id: str
+    answer_text: str
+
+
+class PackVerifyOut(BaseModel):
+    verified: bool
+    text: str  # the filled, checked answer; or, when it failed, the raw facts (never the pasted prose)
+    problems: list[str]
+    citations: list[CitationOut]

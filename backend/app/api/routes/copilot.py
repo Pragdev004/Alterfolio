@@ -1,8 +1,15 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from app.analyst import harness
+from app.analyst.advice_guard import prediction_errors
+from app.analyst.egress import egress_violations
 from app.analyst.harness import draft_prompt, select_passages
+from app.analyst.llm import fact_line
+from app.analyst.numbers import check
+from app.analyst.semantics import semantic_errors
+from app.analyst.types import Draft
 from app.analyst.llm import TemplateLLM
 from app.analyst.service import ask
 from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
@@ -11,9 +18,10 @@ from app.api.copilot_tools import assemble_tools, describe_passage
 from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
 from app.api.display import render_fact
 from app.api.llm_wiring import build_llm
+from app.api.pack_store import TTL, PackStore, Snapshot
 from app.domain.display import format_date, format_inr, format_plain, format_price
 from app.schemas.copilot import (BreakdownIn, BreakdownOut, CellOut, CopilotAnswerOut, CopilotAskIn, DocumentOut, EgressOut, FactOut,
-                                 PreviewOut, ProviderInfoOut, TotalOut)
+                                 PackOut, PackVerifyIn, PackVerifyOut, CitationOut, PreviewOut, ProviderInfoOut, TotalOut)
 from app.schemas.trade import money_str
 from app.services.breakdown import Breakdown, Cell, build_breakdown
 from app.services.errors import BatchNotFoundError
@@ -144,3 +152,66 @@ def copilot_ask(
             leaves_this_computer=hosted and sent, facts_sent=[f.name for f in recorder.facts] if hosted else [],
             documents_sent=[p.chunk_id for p in recorder.passages] if hosted else [],
             text=("Facts and passages were sent to " + provider.label + ".") if hosted and sent else "Nothing left this computer."))
+
+
+# ---- prompt pack: use your own subscription, the numbers stay locked ---------------------------------------------------------
+
+_PACK_STEPS = [
+    "Copy the prompt and paste it into the chat you already pay for.",
+    "Paste the model's reply back here and press Verify.",
+    "Only a reply whose numbers all come from the placeholders is shown; anything else is replaced by the raw facts.",
+]
+
+
+@router.post("/pack", response_model=PackOut)
+def make_pack(
+    body: CopilotAskIn,
+    request: Request,
+    user_id: UUID = Depends(get_current_user_id),
+    analysis: PortfolioAnalysisService = Depends(get_analysis_service),
+    ledger: LedgerService = Depends(get_ledger),
+    importer: TradebookImportService = Depends(get_import_service),
+    config=Depends(get_charges_config),
+):
+    """A number-locked prompt for a chat outside this app. Holds only the tool's facts and passages; the server keeps what it showed."""
+    tools, _, _ = _tools(body, analysis, ledger, importer, config)
+    capture = CaptureLLM()
+    answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
+                 render=render_fact, forced=TOOL_ROUTES[body.tool])
+    shown = select_passages(capture.passages)
+    prompt = harness.pack_prompt(body.question, capture.facts, shown, render_fact)
+    if egress_violations(prompt):  # structural guard: no tool emits these, so this is belt and braces
+        raise HTTPException(status_code=422, detail={"code": "egress_blocked", "message": "the prompt held data that must not leave this computer"})
+    intents = tuple(answer.provenance.get("intents", []))
+    store: PackStore = request.app.state.packs
+    now = request.app.state.clock()
+    pack_id = store.put(Snapshot(user_id, now, body.as_of, tuple(capture.facts), tuple(p for p, _ in shown), intents), now)
+    return PackOut(pack_id=pack_id, expires_in_minutes=int(TTL.total_seconds() // 60), tool=body.tool, intents=list(intents),
+                   facts=[FactOut(name=f.name, display=render_fact(f), unit=f.unit) for f in capture.facts],
+                   documents=_documents(p for p, _ in shown), prompt=prompt, instructions=_PACK_STEPS)
+
+
+@router.post("/pack/verify", response_model=PackVerifyOut)
+def verify_pack(body: PackVerifyIn, request: Request, user_id: UUID = Depends(get_current_user_id)):
+    """Fill the placeholders and run the same checks as every answer. No model and no network. A failure shows the raw facts."""
+    snap = request.app.state.packs.get(body.pack_id, user_id, request.app.state.clock())
+    if snap is None:
+        raise HTTPException(status_code=404, detail={"code": "pack_not_found", "message": "this prompt pack is unknown or has expired; make a new one"})
+    text = body.answer_text
+    if not text.strip() or len(text) > 4000:
+        raise HTTPException(status_code=422, detail={"code": "invalid_answer_text", "message": "paste a reply of 1 to 4000 characters"})
+    raw = text
+    draft, errors = harness.fill(Draft(text), snap.facts, snap.passages, render_fact)
+    errors += check(draft, snap.facts, snap.passages, snap.as_of, render_fact)
+    errors += semantic_errors(raw, draft.text, snap.facts)
+    errors += harness.style_errors(draft.text)
+    errors += prediction_errors(draft.text)
+    errors = list(dict.fromkeys(errors))
+    if errors:
+        facts_text = "\n".join(fact_line(f, render_fact) for f in snap.facts) or "No verified facts are available for this question."
+        return PackVerifyOut(verified=False, text=facts_text, problems=[e[:harness.BULLET_CHARS] for e in errors[:harness.MAX_BULLETS]],
+                             citations=[CitationOut(kind="tool", ref=s) for s in dict.fromkeys(f.source for f in snap.facts)])
+    cites = [CitationOut(kind="tool", ref=s) for s in dict.fromkeys(f.source for f in snap.facts)]
+    used = {c.source for c in draft.claims}
+    cites += [CitationOut(kind="chunk", ref=p.chunk_id) for p in snap.passages if p.chunk_id in used or p.chunk_id in draft.text]
+    return PackVerifyOut(verified=True, text=draft.text, problems=[], citations=cites)

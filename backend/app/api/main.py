@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.api.pack_store import PackStore
 from app.api.routes import ai_settings, analysis, analyst, audit, copilot, health, imports, overview, portfolio, sources, trades
 from app.analyst.llm_openai import list_ollama_models
 from app.analyst.runtime_settings import RuntimeAISettings
@@ -89,6 +90,7 @@ def create_app(
     app.state.analysis_cache = AnalysisCache()  # in process, no TTL; keyed by the ledger version (Feature 013a)
     app.state.retriever = retriever  # None: no document retrieval wired (the analyst then cites no passages)
     app.state.runtime_ai = RuntimeAISettings()  # the in-app model picker: process memory only, keys never persisted (Feature 019)
+    app.state.packs = PackStore()  # prompt-pack snapshots: process memory, per user, expire (Feature 019)
     app.state.ollama_probe = lambda url: list_ollama_models(url)
     app.state.analyst_llm = analyst_llm  # None: AI_PROVIDER decides (default none, offline)
     app.add_exception_handler(LedgerError, _ledger_error)
