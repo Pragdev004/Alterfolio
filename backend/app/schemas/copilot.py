@@ -35,3 +35,71 @@ class BreakdownOut(BaseModel):
     rows: list[list[CellOut]]
     totals: list[TotalOut]
     notes: list[str]
+
+
+class CopilotAskIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str
+    as_of: date
+    tool: Literal["auto", "digital_auditor", "fundamental_researcher"] = "auto"
+    holding_isin: str | None = None  # the researcher's holding, chosen by you, never by the model
+
+
+class FactOut(BaseModel):
+    name: str
+    display: str
+    unit: str
+
+
+class DocumentOut(BaseModel):
+    chunk_id: str
+    source_type: str
+    filing_date: str
+    filing_date_display: str
+    doc_id: str
+
+
+class ProviderInfoOut(BaseModel):
+    kind: Literal["offline", "local", "hosted", "environment"]
+    provider: str
+    label: str
+    model: str | None
+
+
+class PreviewOut(BaseModel):
+    tool: str
+    intents: list[str]
+    provider: ProviderInfoOut
+    consent_needed: bool
+    leaves_this_computer: bool  # true only for a hosted model; prompt packs always leave by your own hand
+    facts: list[FactOut]
+    documents: list[DocumentOut]
+    prompt: str  # the exact user message a model would receive
+    notes: list[str]
+
+
+class EgressOut(BaseModel):
+    provider: ProviderInfoOut
+    leaves_this_computer: bool
+    facts_sent: list[str]
+    documents_sent: list[str]
+    text: str
+
+
+class CitationOut(BaseModel):
+    kind: str
+    ref: str
+
+
+class CopilotAnswerOut(BaseModel):
+    text: str
+    citations: list[CitationOut]
+    verified: bool
+    as_of: str
+    attempts: int
+    answer_source: Literal["template", "llm"]
+    provenance: dict
+    tool: str
+    intents: list[str]
+    sources: list[DocumentOut]  # the cited passages, each with its type, date and document id
+    egress: EgressOut

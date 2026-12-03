@@ -154,3 +154,23 @@ def describe_passage(chunk_id: str, source_id: str, published_at: datetime) -> d
     day = published_at.astimezone(IST).date()
     return {"source_type": m.group(1) if m else "document", "filing_date": day.isoformat(), "filing_date_display": format_date(day),
             "doc_id": source_id, "chunk_id": chunk_id}
+
+
+# ---- assembly shared by every route that asks a question ------------------------------------------------------------------
+
+def assemble_tools(base_tools, *, ledger: LedgerService, importer: TradebookImportService, charges_config: ChargesConfig | None,
+                   question: str, holding_isin: str | None = None):
+    """The quant tools plus the two Copilot tools, and a function giving the notes owed to the reader for the intents that ran."""
+    researcher = fundamental_researcher_tool(ledger=ledger, question=question, holding_isin=holding_isin)
+    tools = {**base_tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config),
+             "fundamental_researcher": researcher}
+
+    def notes_for(intents, user_id: UUID, as_of: date) -> tuple[str, ...]:
+        notes: tuple[str, ...] = ()
+        if "digital_auditor" in intents:
+            notes += auditor_caveats(charges_config)
+        if "fundamental_researcher" in intents:
+            notes += researcher_caveats(researcher(user_id, as_of))
+        return notes
+
+    return tools, notes_for

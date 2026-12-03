@@ -25,7 +25,8 @@ def llm_from_provider(provider: str) -> AnalystLLM:
 
 
 def ask(user_id: UUID, question: str, as_of: date, *, llm: AnalystLLM | None = None, tools: QuantTools | None = None,
-        retriever: Retriever | None = None, render: Callable[[Fact], str] | None = None) -> AnalystAnswer:
+        retriever: Retriever | None = None, render: Callable[[Fact], str] | None = None,
+        forced: tuple[tuple[str, ...], bool] | None = None) -> AnalystAnswer:
     """Answer `question` using only facts and documents dated on or before `as_of` (a UTC calendar day)."""
     if not isinstance(user_id, UUID):
         raise TypeError("user_id must be a UUID")
@@ -35,5 +36,5 @@ def ask(user_id: UUID, question: str, as_of: date, *, llm: AnalystLLM | None = N
         raise TypeError("as_of must be a date, not a datetime or text")
     if llm is None:
         llm = llm_from_provider(ai_env().get("AI_PROVIDER", "none"))
-    graph = build_graph(llm, tools, retriever, render)
+    graph = build_graph(llm, tools, retriever, render, forced)
     return graph.invoke({"user_id": user_id, "question": question, "as_of": as_of})["answer"]

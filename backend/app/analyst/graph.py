@@ -63,7 +63,8 @@ def _cost(usage) -> int:
 
 
 def build_graph(llm: AnalystLLM, tools: QuantTools | None, retriever: Retriever | None,
-                render: Callable[[Fact], str] | None = None):
+                render: Callable[[Fact], str] | None = None, forced: tuple[tuple[str, ...], bool] | None = None):
+    """`forced` = (intents, needs_docs): the user picked a tool, so routing is not guessed (Feature 019)."""
     tools = unwired_tools() if tools is None else tools
     planner = getattr(llm, "plan", None)
     weak = getattr(llm, "fallback_to_template", False) is True
@@ -75,6 +76,8 @@ def build_graph(llm: AnalystLLM, tools: QuantTools | None, retriever: Retriever 
 
     def classify_node(state: State) -> dict:
         question = state["question"]
+        if forced is not None:
+            return {"intents": forced[0], "route": "forced", "needs_docs": forced[1], "out_of_scope": False, "usage": (), "stop": None}
         out = {"intents": classify(question), "route": "rules", "needs_docs": True, "out_of_scope": False,
                "usage": (), "stop": None}
         if planner is None or not is_ambiguous(question, out["intents"]):

@@ -1,15 +1,24 @@
-from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
-from app.api.deps import get_charges_config, get_current_user_id, get_import_service, get_ledger
+from app.analyst.harness import draft_prompt, select_passages
+from app.analyst.llm import TemplateLLM
+from app.analyst.service import ask
+from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
+from app.api.copilot_engine import CaptureLLM, RecordingLLM, TOOL_ROUTES, describe_provider
+from app.api.copilot_tools import assemble_tools, describe_passage
+from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
+from app.api.display import render_fact
+from app.api.llm_wiring import build_llm
 from app.domain.display import format_date, format_inr, format_plain, format_price
-from app.schemas.copilot import BreakdownIn, BreakdownOut, CellOut, TotalOut
+from app.schemas.copilot import (BreakdownIn, BreakdownOut, CellOut, CopilotAnswerOut, CopilotAskIn, DocumentOut, EgressOut, FactOut,
+                                 PreviewOut, ProviderInfoOut, TotalOut)
 from app.schemas.trade import money_str
 from app.services.breakdown import Breakdown, Cell, build_breakdown
 from app.services.errors import BatchNotFoundError
 from app.services.ledger import LedgerService
+from app.services.portfolio_analysis import PortfolioAnalysisService
 from app.services.tradebook_import import TradebookImportService
 
 router = APIRouter(prefix="/api/copilot")
@@ -59,3 +68,79 @@ def breakdown(
                              isin=body.isin, start=body.from_date, end=body.to_date, batch_id=body.batch_id, as_of=body.as_of,
                              batch_note=note)
     return present_breakdown(result)
+
+
+# ---- ask and preview --------------------------------------------------------------------------------------------------------
+
+def _tools(body: CopilotAskIn, analysis, ledger, importer, config):
+    analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
+    base, caveats = quant_tools_with_caveats(analysis.analyse)
+    tools, notes_for = assemble_tools(base, ledger=ledger, importer=importer, charges_config=config, question=body.question,
+                                      holding_isin=body.holding_isin)
+    return tools, caveats, notes_for
+
+
+def _documents(passages) -> list[DocumentOut]:
+    return [DocumentOut(**describe_passage(p.chunk_id, p.source_id, p.published_at)) for p in passages]
+
+
+@router.post("/preview", response_model=PreviewOut)
+def preview(
+    body: CopilotAskIn,
+    request: Request,
+    user_id: UUID = Depends(get_current_user_id),
+    analysis: PortfolioAnalysisService = Depends(get_analysis_service),
+    ledger: LedgerService = Depends(get_ledger),
+    importer: TradebookImportService = Depends(get_import_service),
+    config=Depends(get_charges_config),
+):
+    """What would be sent, exactly, without calling any model: the facts, the passages and the prompt text the model would receive."""
+    tools, _, _ = _tools(body, analysis, ledger, importer, config)
+    capture = CaptureLLM()
+    answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
+                 render=render_fact, forced=TOOL_ROUTES[body.tool])
+    provider = describe_provider(request)
+    shown = select_passages(capture.passages)
+    prompt = draft_prompt(body.question, capture.facts, shown, ()) if (capture.facts or capture.passages) else ""
+    notes = ["Nothing was sent: this is a preview.", "Your question is part of the prompt. A model also receives fixed instructions."]
+    if provider.kind == "hosted":
+        notes.append("This provider is hosted: a real question sends the facts and passages above to it, after your consent.")
+    return PreviewOut(
+        tool=body.tool, intents=list(answer.provenance.get("intents", [])),
+        provider=ProviderInfoOut(kind=provider.kind, provider=provider.provider, label=provider.label, model=provider.model),
+        consent_needed=provider.consent_needed, leaves_this_computer=provider.kind == "hosted",
+        facts=[FactOut(name=f.name, display=render_fact(f), unit=f.unit) for f in capture.facts],
+        documents=_documents(p for p, _ in shown), prompt=prompt, notes=notes)
+
+
+@router.post("/ask", response_model=CopilotAnswerOut)
+def copilot_ask(
+    body: CopilotAskIn,
+    request: Request,
+    user_id: UUID = Depends(get_current_user_id),
+    analysis: PortfolioAnalysisService = Depends(get_analysis_service),
+    ledger: LedgerService = Depends(get_ledger),
+    importer: TradebookImportService = Depends(get_import_service),
+    config=Depends(get_charges_config),
+):
+    """Answer with the chosen tool. Same guards as every answer (numbers, meaning, advice); the response also says what was sent."""
+    tools, caveats, notes_for = _tools(body, analysis, ledger, importer, config)
+    inner = build_llm(request)  # 409 consent_required / 503 not configured are raised here, before any model exists
+    provider = describe_provider(request, inner)
+    recorder = RecordingLLM(inner, guard_egress=provider.kind == "hosted")
+    answer = ask(user_id, body.question, body.as_of, llm=recorder, tools=tools, retriever=request.app.state.retriever,
+                 render=render_fact, forced=TOOL_ROUTES[body.tool])
+    intents = list(answer.provenance.get("intents", []))
+    answer = apply_caveats(answer, caveats() + notes_for(intents, user_id, body.as_of))
+    cited = {c.ref for c in answer.citations if c.kind == "chunk"}
+    hosted = provider.kind == "hosted"
+    sent = bool(recorder.facts or recorder.passages)
+    return CopilotAnswerOut(
+        **{k: v for k, v in answer.to_dict().items() if k in ("text", "citations", "verified", "as_of", "attempts", "provenance")},
+        answer_source="template" if isinstance(inner, TemplateLLM) else "llm", tool=body.tool, intents=intents,
+        sources=_documents(p for p in recorder.passages if p.chunk_id in cited),
+        egress=EgressOut(
+            provider=ProviderInfoOut(kind=provider.kind, provider=provider.provider, label=provider.label, model=provider.model),
+            leaves_this_computer=hosted and sent, facts_sent=[f.name for f in recorder.facts] if hosted else [],
+            documents_sent=[p.chunk_id for p in recorder.passages] if hosted else [],
+            text=("Facts and passages were sent to " + provider.label + ".") if hosted and sent else "Nothing left this computer."))
