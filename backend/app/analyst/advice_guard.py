@@ -15,6 +15,9 @@ _ALWAYS = (
                r"(?:rise|rises|fall|falls|drop|drops|go up|go down|increase|decrease|climb|surge|rally|crash|appreciate|"
                r"outperform|underperform|double|beat the market|recover)\b", re.IGNORECASE),
     re.compile(r"\bfuture\s+(?:price|returns?|gains?|performance)\s+(?:will|is|are)\b", re.IGNORECASE),
+    # Feature 021: a checklist is not a valuation. Intrinsic or fair value, a margin-of-safety call and "buy below/at" are valuation calls.
+    re.compile(r"\b(?:intrinsic|fair)\s+(?:value|price)\b|\bmargin\s+of\s+safety\b|\bbuy\s+(?:below|under|at|around)\b|\bbargain\b"
+               r"|\bbuying\s+opportunity\b", re.IGNORECASE),
 )
 _FORWARD = re.compile(r"\b(?:predict\w*|forecast\w*|projection|projected|outlook)\b", re.IGNORECASE)
 _NEGATION = re.compile(r"\b(?:not|no|never|cannot|nothing|without|neither|nor)\b|n't", re.IGNORECASE)

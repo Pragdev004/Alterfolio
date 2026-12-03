@@ -15,7 +15,8 @@ from app.analyst.service import ask
 from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
 from app.api.copilot_engine import CaptureLLM, RecordingLLM, TOOL_ROUTES, describe_provider
 from app.api.copilot_tools import assemble_tools, describe_passage
-from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
+from app.api.deps import (get_analysis_service, get_charges_config, get_current_user_id, get_fundamental_audit, get_import_service,
+                          get_ledger)
 from app.api.display import render_fact
 from app.api.llm_wiring import build_llm
 from app.api.pack_store import TTL, PackStore, Snapshot
@@ -80,11 +81,11 @@ def breakdown(
 
 # ---- ask and preview --------------------------------------------------------------------------------------------------------
 
-def _tools(body: CopilotAskIn, analysis, ledger, importer, config, fundamentals=None):
+def _tools(body: CopilotAskIn, analysis, ledger, importer, config, fundamentals=None, audit_service=None):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     base, caveats = quant_tools_with_caveats(analysis.analyse)
     tools, notes_for = assemble_tools(base, ledger=ledger, importer=importer, charges_config=config, question=body.question,
-                                      holding_isin=body.holding_isin, fundamentals=fundamentals)
+                                      holding_isin=body.holding_isin, fundamentals=fundamentals, audit_service=audit_service)
     return tools, caveats, notes_for
 
 
@@ -101,9 +102,10 @@ def preview(
     ledger: LedgerService = Depends(get_ledger),
     importer: TradebookImportService = Depends(get_import_service),
     config=Depends(get_charges_config),
+    audit_service=Depends(get_fundamental_audit),
 ):
     """What would be sent, exactly, without calling any model: the facts, the passages and the prompt text the model would receive."""
-    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
+    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals, audit_service)
     capture = CaptureLLM()
     answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
                  render=render_fact, forced=TOOL_ROUTES[body.tool])
@@ -130,9 +132,10 @@ def copilot_ask(
     ledger: LedgerService = Depends(get_ledger),
     importer: TradebookImportService = Depends(get_import_service),
     config=Depends(get_charges_config),
+    audit_service=Depends(get_fundamental_audit),
 ):
     """Answer with the chosen tool. Same guards as every answer (numbers, meaning, advice); the response also says what was sent."""
-    tools, caveats, notes_for = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
+    tools, caveats, notes_for = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals, audit_service)
     inner = build_llm(request)  # 409 consent_required / 503 not configured are raised here, before any model exists
     provider = describe_provider(request, inner)
     recorder = RecordingLLM(inner, guard_egress=provider.kind == "hosted")
@@ -172,9 +175,10 @@ def make_pack(
     ledger: LedgerService = Depends(get_ledger),
     importer: TradebookImportService = Depends(get_import_service),
     config=Depends(get_charges_config),
+    audit_service=Depends(get_fundamental_audit),
 ):
     """A number-locked prompt for a chat outside this app. Holds only the tool's facts and passages; the server keeps what it showed."""
-    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals)
+    tools, _, _ = _tools(body, analysis, ledger, importer, config, request.app.state.fundamentals, audit_service)
     capture = CaptureLLM()
     answer = ask(user_id, body.question, body.as_of, llm=capture, tools=tools, retriever=request.app.state.retriever,
                  render=render_fact, forced=TOOL_ROUTES[body.tool])

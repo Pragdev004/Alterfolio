@@ -16,6 +16,7 @@ from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
 from app.providers.market.yahoo import YahooProvider
 from app.providers.cas.casparser_adapter import CasparserAdapter
+from app.services.benchmarks_config import BenchmarkConfig, load_benchmarks
 from app.services.fundamentals_store import FundamentalsStore
 from app.services.analysis_config_builder import ConfigProvider, load_reference
 from app.services.analysis_toml import load_ledger_actions
@@ -58,6 +59,8 @@ def create_app(
     analysis_config_provider=None,
     cas_parser=None,
     fundamentals=None,
+    sector_map=None,
+    benchmark=None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -73,7 +76,11 @@ def create_app(
         if charges_config is None:
             charges_config = load_charges_config(Path(settings.statutory_charges_path))
         if analysis_config is None and analysis_config_provider is None:  # a real run builds the config from the files
-            analysis_config_provider = ConfigProvider(load_reference(Path(settings.config_dir), Path(settings.reference_dir)))
+            bundle = load_reference(Path(settings.config_dir), Path(settings.reference_dir))
+            analysis_config_provider = ConfigProvider(bundle)
+            sector_map = sector_map if sector_map is not None else bundle.sector_map
+        if benchmark is None:
+            benchmark = load_benchmarks(Path(settings.benchmarks_path))
     else:
         seed_user = False
 
@@ -94,6 +101,8 @@ def create_app(
     app.state.history_provider = history_provider or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.analysis_config = analysis_config or AnalysisConfig()
     app.state.fundamentals = fundamentals if fundamentals is not None else FundamentalsStore(Path(settings.fundamentals_dir))  # missing files = none ingested
+    app.state.sector_map = sector_map  # industry per ISIN (to recognise banks); None without reference files
+    app.state.benchmark = benchmark or BenchmarkConfig(None, "", None)  # empty = no verified G-Sec yield configured
     app.state.cas_parser = cas_parser or CasparserAdapter()  # the only place the concrete CAS adapter is chosen (library loads on use)
     app.state.analysis_config_provider = analysis_config_provider  # per-user config from files; None: the static config above
     app.state.corporate_actions = tuple(corporate_actions or ())

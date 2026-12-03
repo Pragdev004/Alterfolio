@@ -10,11 +10,13 @@ from uuid import UUID
 
 from app.analyst.tools import QuantTool
 from app.analyst.types import UNAVAILABLE, Fact
-from app.domain.display import format_date
+from app.domain.display import CHECK_FLAG, CHECK_LABELS, CHECK_PASS, format_date
 from app.domain.numeric import MONEY_CONTEXT
 from app.domain.timezones import IST
 from app.services.charges import estimate_charges
 from app.services.charges_config import ChargesConfig
+from app.quant.fundamental_audit import FLAG, PASS
+from app.services.fundamental_audit_service import FundamentalAuditService, HoldingAudit
 from app.services.fundamentals_store import NONE_INGESTED, FundamentalsStore
 from app.services.holdings import Holding, fold_ledger, unmatched_sell_count
 from app.services.import_coverage import DateRange, find_gaps, merge_ranges
@@ -44,7 +46,8 @@ def end_of_day(as_of: date) -> datetime:
     return datetime.combine(as_of, time.max, tzinfo=IST)
 
 
-def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportService, charges_config: ChargesConfig | None) -> QuantTool:
+def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportService, charges_config: ChargesConfig | None,
+                         audit_service: FundamentalAuditService | None = None) -> QuantTool:
     """Ledger consistency and fee leakage, with the assumptions and confidence stated as facts beside the numbers."""
 
     def tool(user_id: UUID, as_of: date) -> Sequence[Fact]:
@@ -76,7 +79,7 @@ def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportServ
             turnover = MONEY_CONTEXT.add(turnover, MONEY_CONTEXT.multiply(e.quantity, e.price_per_unit))
         total = None if report.totals is None else report.totals["total"]
         share = None if total is None or turnover == 0 else MONEY_CONTEXT.divide(total, turnover)
-        return (
+        facts = [
             f("audit.effective_trades", str(len(entries))),
             f("audit.unmatched_sells", str(unmatched)),
             f("audit.rejected_import_rows", str(rejected)),
@@ -84,7 +87,18 @@ def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportServ
             f("charges.estimated_total", UNAVAILABLE if total is None else str(total), "INR"),
             f("charges.share_of_turnover", UNAVAILABLE if share is None else str(share), "RATIO"),
             f("charges.trades_without_rates", str(report.trades_without_rates)),
-        )
+        ]
+        if audit_service is not None:  # portfolio-wide checklist counts over the holdings that have annual statements
+            audits = audit_service.audit_holdings(user_id=user_id, as_of=as_of)
+            checked = [a for a in audits if a.has_statements]
+            totals = {PASS: 0, FLAG: 0, "UNAVAILABLE": 0}
+            for a in checked:
+                for status, n in a.audit.counts().items():
+                    totals[status] += n
+            facts += [f("checklist.holdings_checked", str(len(checked))), f("checklist.holdings_without_statements", str(len(audits) - len(checked))),
+                      f("checklist.pass_count", str(totals[PASS])), f("checklist.flag_count", str(totals[FLAG])),
+                      f("checklist.unavailable_count", str(totals["UNAVAILABLE"]))]
+        return tuple(facts)
 
     return tool
 
@@ -110,12 +124,48 @@ def pick_holdings(holdings: Sequence[Holding], *, holding_isin: str | None, ques
     return [h for h in holdings if any(i.symbol.upper() in words for i in h.listings)][:MAX_HOLDINGS]
 
 
+# headline metric per check: (metric name, display unit). Statuses and metrics are numeric facts so the numeric guard never sees a digit in a status.
+AUDIT_METRICS = {
+    "earnings_streak": ("loss_years", "COUNT"), "debt_to_equity": ("debt_to_equity", "MULTIPLE"), "current_ratio": ("current_ratio", "MULTIPLE"),
+    "interest_coverage": ("interest_coverage", "MULTIPLE"), "earnings_yield": ("earnings_yield", "RATIO"),
+    "cash_conversion": ("lowest_ratio", "RATIO"), "owner_earnings": ("owner_earnings", "INR"), "return_consistency": ("lowest_roe", "RATIO"),
+    "filing_freshness": ("days_since_period_end", "DAYS"), "growth_divergence": ("receivables_growth", "RATIO"),
+    "position_cross_check": ("into_deterioration", "COUNT"),
+}
+AUDIT_SOURCE = "fundamental_audit"
+CHECKLIST_DISCLAIMER = ("The checklist items are review triggers computed from reported statements: conventions, not a verdict on the business, "
+                        "a valuation or a forecast.")
+
+
+def audit_facts(ha: HoldingAudit, as_of: date) -> list[Fact]:
+    """One status fact per check (0 = PASS, 1 = FLAG, else Unavailable) and the headline metric when it exists."""
+    facts: list[Fact] = []
+    for c in ha.audit.checks:
+        base = f"checklist.{ha.symbol}.{c.id}"
+        source = f"statement:{c.evidence[0]}" if c.evidence else AUDIT_SOURCE
+        value = CHECK_PASS if c.status == PASS else CHECK_FLAG if c.status == FLAG else UNAVAILABLE
+        facts.append(Fact(name=f"{base}.status", value=value, source=source, as_of=as_of, unit="CHECK"))
+        metric = AUDIT_METRICS.get(c.id)
+        if metric and (m := c.metric(metric[0])) is not None:
+            facts.append(Fact(name=f"{base}.{metric[0]}", value=format(m, "f"), source=source, as_of=as_of, unit=metric[1]))
+    return facts
+
+
+def audit_notes(ha: HoldingAudit) -> list[str]:
+    """The reason behind every check that did not pass, in words, plus what the reader must know about the data."""
+    notes = [f"{ha.symbol} - {CHECK_LABELS[c.id]}: {c.status}. {c.reason}".rstrip(".") + "." for c in ha.audit.checks if c.status != PASS and c.reason]
+    if not ha.sector_known:
+        notes.append(f"{ha.symbol}: its industry is not in the reference files, so ratios that do not suit banks may be shown for a bank.")
+    return notes
+
+
 CORE_STATEMENT_LINES = ("revenue", "net_profit", "operating_cash_flow", "capex", "total_debt", "total_equity")
 NOT_INGESTED_EXTRA = "Promoter pledge and auditor remarks are not ingested, so nothing is said about them."
 
 
 def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, holding_isin: str | None = None,
-                                fundamentals: FundamentalsStore | None = None) -> QuantTool:
+                                fundamentals: FundamentalsStore | None = None,
+                                audit_service: FundamentalAuditService | None = None) -> QuantTool:
     """Ledger context for the holding(s) in question at the as-of day (quantity, average cost, invested, cost weight, realized P&L),
     plus the latest ANNUAL statement lines public on or before that day when ingested. Prices are not part of it, so no valuation or
     prediction can come from these facts. `tool.notes(user_id, as_of)` returns the plain-text caveats owed to the reader."""
@@ -141,6 +191,7 @@ def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, 
             total = MONEY_CONTEXT.add(total, h.invested_amount)
         realized = {r.key: r for r in summary.realized}
         facts: list[Fact] = []
+        audits = {a.isin: a for a in audit_service.audit_holdings(user_id=user_id, as_of=as_of, isins=frozenset(h.key.isin for h in chosen if h.key.isin))}             if audit_service else {}
         for h in chosen:
             p = f"position.{_symbol(h)}"
 
@@ -165,6 +216,9 @@ def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, 
                 value = record.metrics.get(line)
                 facts.append(Fact(name=f"{f}.{line}", value=UNAVAILABLE if value is None else format(value, "f"),
                                   source=f"statement:{record.doc_id}", as_of=as_of, unit="INR"))
+        for h in chosen:
+            if h.key.isin in audits:
+                facts.extend(audit_facts(audits[h.key.isin], as_of))
         return tuple(facts)
 
     def notes(user_id: UUID, as_of: date) -> tuple[str, ...]:
@@ -181,6 +235,11 @@ def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, 
                    "an assumed date (period end plus a fixed lag), not published by the exchange")
             out.append(f"{_symbol(h)}: the latest annual statement is for the year ended {record.period_end.isoformat()}, "
                        f"treated as public from {record.filing_date.isoformat()} ({how}).")
+        if audit_service:
+            for ha in audit_service.audit_holdings(user_id=user_id, as_of=as_of, isins=frozenset(h.key.isin for h in chosen if h.key.isin)):
+                out.extend(audit_notes(ha))
+            if chosen:
+                out.append(CHECKLIST_DISCLAIMER)
         if chosen:
             out.append(NOT_INGESTED_EXTRA)
         return tuple(out)
@@ -209,16 +268,21 @@ def describe_passage(chunk_id: str, source_id: str, published_at: datetime) -> d
 # ---- assembly shared by every route that asks a question ------------------------------------------------------------------
 
 def assemble_tools(base_tools, *, ledger: LedgerService, importer: TradebookImportService, charges_config: ChargesConfig | None,
-                   question: str, holding_isin: str | None = None, fundamentals: FundamentalsStore | None = None):
+                   question: str, holding_isin: str | None = None, fundamentals: FundamentalsStore | None = None,
+                   audit_service: FundamentalAuditService | None = None):
     """The quant tools plus the two Copilot tools, and a function giving the notes owed to the reader for the intents that ran."""
-    researcher = fundamental_researcher_tool(ledger=ledger, question=question, holding_isin=holding_isin, fundamentals=fundamentals)
-    tools = {**base_tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config),
+    researcher = fundamental_researcher_tool(ledger=ledger, question=question, holding_isin=holding_isin, fundamentals=fundamentals,
+                                             audit_service=audit_service)
+    tools = {**base_tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config,
+                                                                    audit_service=audit_service),
              "fundamental_researcher": researcher}
 
     def notes_for(intents, user_id: UUID, as_of: date) -> tuple[str, ...]:
         notes: tuple[str, ...] = ()
         if "digital_auditor" in intents:
             notes += auditor_caveats(charges_config)
+            if audit_service is not None:
+                notes += ("Checklist counts cover only holdings with ingested annual statements; the others are counted separately. " + CHECKLIST_DISCLAIMER,)
         if "fundamental_researcher" in intents:
             notes += researcher_caveats(researcher(user_id, as_of)) + researcher.notes(user_id, as_of)
         return notes

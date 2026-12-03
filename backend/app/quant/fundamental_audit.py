@@ -65,6 +65,7 @@ class AuditInputs:
     benchmark_yield: Decimal | None = None  # ratio, from config; None: not configured
     benchmark_source: str = ""
     trades: Sequence[TradeEvent] = ()
+    trades_comparable: bool = True  # False when a split or bonus changed the share price basis: prices cannot be compared across it
 
 
 @dataclass(frozen=True)
@@ -304,6 +305,8 @@ def auditor_qualification(inputs: AuditInputs, t: Thresholds) -> CheckResult:
 def position_cross_check(inputs: AuditInputs, t: Thresholds) -> CheckResult:
     """Buys that averaged down (price below the running average cost) while the latest annual statement public that day showed falling
     operating cash flow or rising debt against the year before."""
+    if not inputs.trades_comparable:
+        return _na("position_cross_check", POSITION, "a split or bonus changed the share price basis, so buy prices cannot be compared")
     trades = sorted((x for x in inputs.trades if x.when <= inputs.as_of), key=lambda x: (x.when, x.side != "BUY"))
     qty, avg, first, averaging = _ZERO, _ZERO, None, []
     for x in trades:

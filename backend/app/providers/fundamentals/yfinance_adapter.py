@@ -25,6 +25,7 @@ LINES: dict[str, tuple[str, tuple[str, ...]]] = {
     "current_liabilities": ("balance", ("Current Liabilities",)),
     "receivables": ("balance", ("Accounts Receivable", "Receivables")),
     "total_assets": ("balance", ("Total Assets",)),
+    "shares_outstanding": ("balance", ("Ordinary Shares Number", "Share Issued")),
 }
 assert set(LINES) == set(METRICS)
 _ONE = Decimal(1)

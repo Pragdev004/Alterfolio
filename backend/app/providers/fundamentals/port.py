@@ -20,7 +20,7 @@ LAG_DAYS = {QUARTERLY: 60, ANNUAL: 90}  # conservative: SEBI allows 45 days for 
 # The only statement lines kept (Decimal strings in rupees). Unknown lines are dropped, never guessed.
 METRICS = (
     "revenue", "net_profit", "ebit", "interest_expense", "depreciation", "operating_cash_flow", "capex",
-    "total_debt", "total_equity", "current_assets", "current_liabilities", "receivables", "total_assets",
+    "total_debt", "total_equity", "current_assets", "current_liabilities", "receivables", "total_assets", "shares_outstanding",
 )
 
 

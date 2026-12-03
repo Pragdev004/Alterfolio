@@ -10,7 +10,7 @@ from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
 from app.api.display import render_fact
 from app.api.llm_wiring import build_llm
 from app.api.copilot_tools import assemble_tools
-from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
+from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_fundamental_audit, get_ledger
 from app.services.ledger import LedgerService
 from app.services.portfolio_analysis import PortfolioAnalysisService
 from app.services.tradebook_import import TradebookImportService
@@ -40,10 +40,12 @@ def ask_route(
     ledger: LedgerService = Depends(get_ledger),
     importer: TradebookImportService = Depends(get_import_service),
     charges_config=Depends(get_charges_config),
+    audit_service=Depends(get_fundamental_audit),
 ):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     tools, caveats = quant_tools_with_caveats(analysis.analyse)
-    tools, notes_for = assemble_tools(tools, ledger=ledger, importer=importer, charges_config=charges_config, question=body.question, fundamentals=request.app.state.fundamentals)
+    tools, notes_for = assemble_tools(tools, ledger=ledger, importer=importer, charges_config=charges_config, question=body.question, fundamentals=request.app.state.fundamentals,
+                                   audit_service=audit_service)
     llm = build_llm(request)  # injected test LLM, the in-app selection (consent and key gated), else the environment default
     answer = ask(user_id, body.question, body.as_of, llm=llm, tools=tools, retriever=request.app.state.retriever, render=render_fact)
     # `answer_source` tells the reader whether the words came from the offline template or from a language model.

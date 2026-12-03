@@ -4,7 +4,7 @@ Facts, fingerprints and stored values stay exact; rounding happens only in the f
 """
 
 from app.analyst.types import UNAVAILABLE, Fact
-from app.domain.display import format_inr, format_percent, format_percentile, format_plain
+from app.domain.display import check_status_text, format_inr, format_multiple, format_percent, format_percentile, format_plain
 
 _PERCENTILE_SUFFIXES = ("mean_percentile", ".percentile")  # positions: whole percents, as in the analysis API
 _RATIO_SUFFIXES = ("mean_excess", "ci_lower", "ci_upper", ".excess", "actual_return")
@@ -17,6 +17,12 @@ def display_value(name: str, value: str, unit: str = "") -> str:
     """The user-facing text of one fact value. Unavailable is shown as 'Unavailable', never formatted as 0."""
     if value == UNAVAILABLE:
         return UNAVAILABLE
+    if unit == "CHECK":
+        return check_status_text(value)  # a checklist status is a word; the stored value is only 0 or 1
+    if unit == "MULTIPLE":
+        return format_multiple(value)
+    if unit == "DAYS":
+        return format_plain(value) + " days"
     if unit == "QTY":
         return format_plain(value)  # shares held: the exact quantity without trailing zeros
     if unit.startswith("INR"):

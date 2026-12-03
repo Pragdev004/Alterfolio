@@ -264,3 +264,29 @@ def number(value: str | Decimal | None, kind: str, reason: str | None = None) ->
     else:
         shown = format_plain(d)
     return {"value": text, "display": shown + _NOTES.get(kind, ""), "unavailable_reason": None, "reason_text": None}
+
+
+# ---- Feature 021: checklist wording. Statuses are words, ratios are multiples; all rounding stays here. ----
+
+CHECK_PASS, CHECK_FLAG = "0", "1"  # the numeric form of a status fact: PASS = 0, FLAG = 1 (UNAVAILABLE is the usual Unavailable)
+CHECK_LABELS = {
+    "earnings_streak": "Profit every year", "debt_to_equity": "Debt to equity", "current_ratio": "Current ratio",
+    "interest_coverage": "Interest coverage", "earnings_yield": "Earnings yield against the G-Sec benchmark",
+    "cash_conversion": "Profit turned into cash", "owner_earnings": "Owner earnings (profit + depreciation - capex)",
+    "return_consistency": "Return on equity and capital held up", "filing_freshness": "Latest annual statement is recent",
+    "growth_divergence": "Revenue, receivables and cash flow move together", "promoter_pledge": "Promoter pledge",
+    "auditor_qualification": "Auditor remarks", "position_cross_check": "Your buys against the company's statements",
+}
+CHECK_GROUPS = {"GRAHAM": "Balance-sheet safety (Graham)", "BUFFETT": "Cash and capital quality (Buffett)",
+                "GOVERNANCE": "Governance and red flags", "POSITION": "Your position"}
+
+
+def format_multiple(value: str | Decimal) -> str:
+    """'1.5' -> '1.50×' (ratios such as debt to equity); two decimals, half-even. The sign is the multiplication sign, not the letter x:
+    the answer guard reads "1.5x" as a scaled number (like 1.5k) and rejects it."""
+    return f"{_minus(f'{_q(Decimal(value)):f}')}×"
+
+
+def check_status_text(value: str) -> str:
+    """The word for a status fact value: '0' PASS, '1' FLAG, anything else UNAVAILABLE."""
+    return {CHECK_PASS: "PASS", CHECK_FLAG: "FLAG"}.get(value, "UNAVAILABLE")

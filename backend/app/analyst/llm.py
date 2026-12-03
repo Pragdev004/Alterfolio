@@ -51,7 +51,13 @@ class TemplateLLM:
 
     def draft(self, question, facts, passages, errors) -> Draft:
         lines = [fact_line(f, self._render) for f in facts]
-        claims = [Claim(numeric_tokens(self._render(f))[0] if self._render else f.value, f.name) for f in facts if f.value != UNAVAILABLE]
+        claims = []
+        for f in facts:
+            if f.value == UNAVAILABLE:
+                continue
+            tokens = numeric_tokens(self._render(f)) if self._render else [f.value]
+            if tokens:  # a checklist status shows as a word (PASS, FLAG): there is no number to claim
+                claims.append(Claim(tokens[0], f.name))
         lines += [f"See document {p.chunk_id}." for p in passages]
         if not lines:
             lines = ["No quantitative facts or documents were available for this question."]
