@@ -210,7 +210,7 @@ class MetricOut(BaseModel):
     name: str
     value: str
     display: str
-    unit: str  # always "unitless": the quant does not declare units for archetype metrics
+    unit: str  # the unit the quant declares ("count", "percentage_points"); "unitless" when none is declared
 
 
 class ProfileOut(BaseModel):

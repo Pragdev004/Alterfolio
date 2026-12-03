@@ -162,7 +162,8 @@ class BiasView:
 class ProfileView:
     archetype_id: str | None
     reason: str
-    metrics: tuple[tuple[str, str], ...]  # (name, canonical text); units are not declared by the quant, so none is guessed
+    metrics: tuple[tuple[str, str], ...]  # (name, canonical text)
+    units: tuple[tuple[str, str], ...] = ()  # (name, declared unit); a metric without one is shown as unitless
 
 
 @dataclass(frozen=True)
@@ -386,7 +387,7 @@ def build_view(detail: AnalysisDetail, as_of: date) -> AnalysisView:
     if profile is None:
         pv = ProfileView(None, errors.get("006", "not computed"), ())
     elif hasattr(profile, "archetype_id"):
-        pv = ProfileView(profile.archetype_id, "", tuple(profile.supporting_metrics))
+        pv = ProfileView(profile.archetype_id, "", tuple(profile.supporting_metrics), tuple(profile.metric_units))
     else:
         pv = ProfileView(None, profile.reason, ())
 

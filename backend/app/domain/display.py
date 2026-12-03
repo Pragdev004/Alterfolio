@@ -176,6 +176,19 @@ def format_price(amount: str | Decimal) -> str:
     return f"{MINUS if q < 0 else ''}₹{text}"
 
 
+def format_metric(value: str, unit: str) -> str:
+    """A behaviour-archetype metric for people, by its declared unit. 'count' -> whole number; 'percentage_points' -> a signed
+    difference of two proportions ('+12.50 pp'); an unavailable value says so; no declared unit -> the text as given."""
+    if value == "unavailable":
+        return "Unavailable"
+    if unit == "count":
+        return format_plain(value)
+    if unit == "percentage_points":
+        q = _q(Decimal(value) * _HUNDRED)
+        return f"+{q:f} pp" if q > 0 else _minus(f"{q:f} pp")
+    return value
+
+
 def format_plain(value: str | Decimal) -> str:
     """The exact decimal without exponent or trailing zeros (quantities): '10.000000' -> '10'. No rounding."""
     d = Decimal(value)

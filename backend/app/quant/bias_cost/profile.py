@@ -19,6 +19,13 @@ DISPOSITION_PRONE = "DISPOSITION_PRONE"
 DISCIPLINED = "DISCIPLINED"
 
 
+# Declared by the metric's author, not inferred: counts are whole numbers; pgr_minus_plr is PGR minus PLR, each a proportion.
+METRIC_UNITS = (
+    ("chase_buys", "count"), ("closed_round_trips", "count"), ("eligible_buys", "count"),
+    ("pgr_minus_plr", "percentage_points"), ("short_term_round_trips", "count"),
+)
+
+
 def classify_behaviour(
     over: OvertradingFacts, chase: ChasingFacts, disposition: DispositionFacts, parameters: BiasParameters,
     input_fingerprint: str,
@@ -49,4 +56,4 @@ def classify_behaviour(
          else "unavailable"),
         ("short_term_round_trips", str(over.short_term_round_trips)),
     )
-    return BehaviourProfile(archetype, parameters.rule_set_version, metrics, input_fingerprint)
+    return BehaviourProfile(archetype, parameters.rule_set_version, metrics, input_fingerprint, METRIC_UNITS)

@@ -1,6 +1,6 @@
 # Spec 014: data gaps, corporate actions, Nifty 50 baseline
 
-Status: PARTIAL. Steps 2-4 built and committed; step 5 (declared units) awaits an owner decision. Decisions D1-D5 are in
+Status: Steps 2-5 built and committed. Open: API-built config, real corporate-action data. Decisions D1-D5 are in
 `docs/plans/014-data-gaps-corporate-actions.md`. Where this file differs from the plan, this file wins.
 
 ## As built
@@ -19,8 +19,12 @@ Status: PARTIAL. Steps 2-4 built and committed; step 5 (declared units) awaits a
   Source: `config/ledger_corporate_actions.toml` (a separate file from the review register, deviating from plan D4; strict loader
   `load_ledger_actions`). Loaded for real server runs only; injected sessions (tests) get none. The file ships empty.
 
+- Declared units (step 5): `BehaviourProfile.metric_units` (new field with default `()`, so `supporting_metrics` pairs are
+  unchanged) is set by `quant/bias_cost/profile.py` `METRIC_UNITS`: four counts, `pgr_minus_plr` as `percentage_points`.
+  `domain/display.format_metric` builds the `display` ('12', '+12.50 pp', 'Unavailable'); an undeclared metric stays `unitless`.
+  The owner approved changing ONE assertion in `test_biases_three_kinds_profile_and_unitless_metrics` (the name is unchanged).
+  The frontend prints the raw unit token; readable labels and fixture re-recording are a follow-up.
+
 ## Not built
-- Declared archetype units (step 5): blocked because the approved test `test_biases_three_kinds_profile_and_unitless_metrics`
-  asserts `unit == "unitless"` for every metric.
 - API-built `AnalysisConfig` (universe, Nifty 50, alternatives, reviewed windows) from files.
 - Real corporate-action data (needs the NSE corporate-actions list) and price adjustment in the analyses.

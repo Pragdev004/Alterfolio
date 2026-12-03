@@ -214,8 +214,12 @@ def test_biases_three_kinds_profile_and_unitless_metrics(engine, seeded):
                 "details"} <= set(x)
     p = b["profile"]
     assert p["archetype_id"] or p["unavailable_reason"]
-    for m in p["supporting_metrics"]:
-        assert m["unit"] == "unitless" and m["display"] == m["value"]  # units are not declared: never guessed
+    for m in p["supporting_metrics"]:  # units are declared by the quant (owner-approved change, 014 step 5), never guessed
+        assert m["unit"] == ("percentage_points" if m["name"] == "pgr_minus_plr" else "count")
+        if m["unit"] == "count":
+            assert m["display"] == m["value"]  # counts are whole numbers already
+        else:
+            assert m["display"] == "Unavailable" or m["display"].endswith(" pp")
     assert b["sample"]["needed"] == 10 and b["sample"]["have"] == 14
     assert_numbers_honest(b)
 

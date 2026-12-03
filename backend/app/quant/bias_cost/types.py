@@ -325,14 +325,21 @@ class BiasResult:
             raise BiasInputError("metric formula_version must equal the parameters' formula_version")
 
 
+METRIC_UNITS = ("count", "percentage_points")  # the units a metric may declare; undeclared stays "unitless", never guessed
+
+
 @dataclass(frozen=True)
 class BehaviourProfile:
-    """Rule-based archetype. `supporting_metrics` are (name, canonical text) pairs, unique and sorted by name."""
+    """Rule-based archetype. `supporting_metrics` are (name, canonical text) pairs, unique and sorted by name.
+
+    `metric_units` declares a unit per metric name ("count" for whole numbers, "percentage_points" for a difference of two
+    proportions stored as a ratio). A metric with no declared unit has none."""
 
     archetype_id: str
     rule_set_version: str
     supporting_metrics: tuple[tuple[str, str], ...]
     input_fingerprint: str
+    metric_units: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         require_text("archetype_id", self.archetype_id, MAX_IDENTITY_LENGTH)
@@ -349,6 +356,13 @@ class BehaviourProfile:
             if previous is not None and not previous < name:
                 raise BiasInputError("supporting_metrics must be unique and sorted by name")
             previous = name
+        _tuple_of("metric_units", self.metric_units, tuple)
+        names = {name for name, _ in self.supporting_metrics}
+        for pair in self.metric_units:
+            if len(pair) != 2 or pair[0] not in names or pair[1] not in METRIC_UNITS:
+                raise BiasInputError(f"metric_units must pair a known metric name with one of {METRIC_UNITS}: {pair!r}")
+        if len({name for name, _ in self.metric_units}) != len(self.metric_units):
+            raise BiasInputError("metric_units must not repeat a metric name")
 
 
 @dataclass(frozen=True)

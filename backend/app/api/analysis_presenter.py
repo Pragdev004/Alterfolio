@@ -134,8 +134,10 @@ def _bias(b: BiasView) -> dict:
 
 
 def _profile(p: ProfileView) -> dict:
+    units = dict(p.units)
     return {"archetype_id": p.archetype_id, "unavailable_reason": p.reason or None, "reason_text": _text(p.reason),
-            "supporting_metrics": [{"name": n, "value": v, "display": v, "unit": "unitless"} for n, v in p.metrics]}
+            "supporting_metrics": [{"name": n, "value": v, "display": fmt.format_metric(v, units.get(n, "unitless")),
+                                    "unit": units.get(n, "unitless")} for n, v in p.metrics]}
 
 
 def _block(b: BlockView) -> dict:
