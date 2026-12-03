@@ -27,6 +27,7 @@ the approved decisions live in `docs/plans/`, the product-level requirements in 
 | `014-data-gaps-corporate-actions.md` | Nifty 50 baseline, corporate-action fold, reference-data path, declared units | Partial: fetch script, Nifty 50 snapshot loader, split/bonus fold committed; declared units pending |
 | `017-statutory-charges-paced-valuation.md` | Estimated statutory charges (gross vs net, unverified rates labelled), paced valuation hint, price freshness | Implemented; rates unverified; no charges screen yet |
 | `018-source-hub-dashboard-audit-card.md` | Masked-only PAN registry, typed append-only balances, Overview, audit card, three destinations | Implemented; live PostgreSQL unverified; no browser design pass |
+| `019-copilot-tools-model-picker-deploy.md` | Three Copilot tools, in-app model picker, prompt-pack bridge, deployment files | Plan approved; spec stub, no code yet |
 
 Not yet delivered: Feature 002 final review (docs sweep, live-PostgreSQL verification). Features 005-008: see their rows.
 Post-fix results, 2026-10-16 (recorded, not rerun when this note was written): portable full suite 2,057 passed,
