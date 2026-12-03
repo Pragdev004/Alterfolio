@@ -2,6 +2,7 @@
 point-in-time (nothing dated after the as-of day), user-scoped by the `user_id` the graph passes, and mark every unknown value
 Unavailable instead of guessing. `analyst/` stays domain-only: these adapters live in the API layer, like `analyst_wiring`."""
 
+import re
 from collections.abc import Sequence
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -14,7 +15,7 @@ from app.domain.numeric import MONEY_CONTEXT
 from app.domain.timezones import IST
 from app.services.charges import estimate_charges
 from app.services.charges_config import ChargesConfig
-from app.services.holdings import unmatched_sell_count
+from app.services.holdings import Holding, fold_ledger, unmatched_sell_count
 from app.services.import_coverage import DateRange, find_gaps, merge_ranges
 from app.services.ledger import LedgerService
 from app.services.tradebook_import import TradebookImportService
@@ -82,3 +83,74 @@ def digital_auditor_tool(*, ledger: LedgerService, importer: TradebookImportServ
         )
 
     return tool
+
+
+# ---- fundamental_researcher ------------------------------------------------------------------------------------------------
+
+MAX_HOLDINGS = 5
+_WORDS = re.compile(r"[A-Za-z0-9&\-]+")
+RESEARCH_SOURCE = "fundamental_researcher"
+_PREFIX = re.compile(r"^([a-z][a-z_]{1,19}):(.+)$")
+
+
+def _symbol(h: Holding) -> str:
+    return h.listings[0].symbol
+
+
+def pick_holdings(holdings: Sequence[Holding], *, holding_isin: str | None, question: str | None) -> list[Holding]:
+    """Deterministic, never the model: the typed ISIN, else every held symbol named in the question (at most MAX_HOLDINGS)."""
+    if holding_isin is not None:
+        return [h for h in holdings if h.key.isin == holding_isin]
+    words = {w.upper() for w in _WORDS.findall(question or "")}
+    return [h for h in holdings if any(i.symbol.upper() in words for i in h.listings)][:MAX_HOLDINGS]
+
+
+def fundamental_researcher_tool(*, ledger: LedgerService, question: str | None, holding_isin: str | None = None) -> QuantTool:
+    """Ledger context for the holding(s) in question at the as-of day: quantity, average cost, invested, cost weight, realized P&L.
+    Prices are not part of it (see Holdings for the latest valuation), so no valuation or prediction can come from these facts."""
+
+    def tool(user_id: UUID, as_of: date) -> Sequence[Fact]:
+        cutoff = end_of_day(as_of)
+        entries = [e for e in ledger.entries(user_id=user_id) if e.trade_timestamp <= cutoff]
+        summary = fold_ledger(entries, cutoff, ledger.corporate_actions, strict=False)
+        chosen = pick_holdings(summary.holdings, holding_isin=holding_isin, question=question)
+        if not chosen:
+            return (Fact(name="position.selected", value=UNAVAILABLE, source=RESEARCH_SOURCE, as_of=as_of, unit="COUNT"),)
+        total = Decimal(0)
+        for h in summary.holdings:
+            total = MONEY_CONTEXT.add(total, h.invested_amount)
+        realized = {r.key: r for r in summary.realized}
+        facts: list[Fact] = []
+        for h in chosen:
+            p = f"position.{_symbol(h)}"
+
+            def add(suffix: str, value: str, unit: str, _p: str = p) -> None:
+                facts.append(Fact(name=f"{_p}.{suffix}", value=value, source=RESEARCH_SOURCE, as_of=as_of, unit=unit))
+
+            add("quantity", str(h.quantity), "QTY")
+            add("average_cost", str(h.average_buy_price), "INR")
+            add("invested", str(h.invested_amount), "INR")
+            add("cost_weight", UNAVAILABLE if total == 0 else str(MONEY_CONTEXT.divide(h.invested_amount, total)), "RATIO")
+            r = realized.get(h.key)
+            if r is not None:  # never sold means nothing was realized: no fact, rather than a made-up zero
+                add("realized_pnl", UNAVAILABLE if r.realized_pnl is None else str(r.realized_pnl), "INR")
+        return tuple(facts)
+
+    return tool
+
+
+def researcher_caveats(facts: Sequence[Fact]) -> tuple[str, ...]:
+    notes = ["These are facts from your own ledger, not a view on the business: nothing here values the company or predicts its price.",
+             "Cost weight is each holding's share of what you invested, not of today's market value. Latest prices are on the Holdings screen."]
+    if any(f.name == "position.selected" for f in facts):
+        notes.append("No holding was named or picked, so no position facts were gathered. Name a held symbol or pick a holding.")
+    return tuple(notes)
+
+
+def describe_passage(chunk_id: str, source_id: str, published_at: datetime) -> dict:
+    """The citation fields a reader needs, derived from what retrieval already stores: `source_type` from a `<type>:<id>` source id
+    (otherwise `document`), `filing_date` as the passage's own date (UTC calendar day), `doc_id` the full source id."""
+    m = _PREFIX.match(source_id)
+    day = published_at.astimezone(IST).date()
+    return {"source_type": m.group(1) if m else "document", "filing_date": day.isoformat(), "filing_date_display": format_date(day),
+            "doc_id": source_id, "chunk_id": chunk_id}

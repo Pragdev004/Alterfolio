@@ -9,7 +9,7 @@ from app.analyst.llm import TemplateLLM
 from app.analyst.service import ask, llm_from_provider
 from app.api.analyst_wiring import apply_caveats, quant_tools_with_caveats
 from app.api.display import render_fact
-from app.api.copilot_tools import auditor_caveats, digital_auditor_tool
+from app.api.copilot_tools import auditor_caveats, digital_auditor_tool, fundamental_researcher_tool, researcher_caveats
 from app.api.deps import get_analysis_service, get_charges_config, get_current_user_id, get_import_service, get_ledger
 from app.services.ledger import LedgerService
 from app.services.portfolio_analysis import PortfolioAnalysisService
@@ -43,7 +43,9 @@ def ask_route(
 ):
     analysis.require_sealed(body.as_of)  # rejected even when the question needs no quant tool
     tools, caveats = quant_tools_with_caveats(analysis.analyse)
-    tools = {**tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config)}
+    researcher = fundamental_researcher_tool(ledger=ledger, question=body.question)
+    tools = {**tools, "digital_auditor": digital_auditor_tool(ledger=ledger, importer=importer, charges_config=charges_config),
+             "fundamental_researcher": researcher}
     provider = os.environ.get("AI_PROVIDER", "none")
     # The offline template renders facts through the display formatter, so its text matches the analysis API (whole percents, INR).
     try:
@@ -52,5 +54,8 @@ def ask_route(
         raise HTTPException(status_code=503, detail={"code": "ai_provider_not_configured", "message": str(exc)}) from exc
     answer = ask(user_id, body.question, body.as_of, llm=llm, tools=tools, retriever=request.app.state.retriever, render=render_fact)
     # `answer_source` tells the reader whether the words came from the offline template or from a language model.
-    notes = caveats() + (auditor_caveats(charges_config) if "digital_auditor" in answer.provenance.get("intents", []) else ())
+    intents = answer.provenance.get("intents", [])
+    notes = caveats() + (auditor_caveats(charges_config) if "digital_auditor" in intents else ())
+    if "fundamental_researcher" in intents:
+        notes += researcher_caveats(researcher(user_id, body.as_of))
     return {**apply_caveats(answer, notes).to_dict(), "answer_source": "template" if isinstance(llm, TemplateLLM) else "llm"}
