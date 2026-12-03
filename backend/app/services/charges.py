@@ -51,6 +51,24 @@ class ChargesReport:
     realized: tuple[RealizedCharges, ...]
 
 
+def realized_totals(report: ChargesReport) -> tuple[Decimal | None, Decimal | None, str | None, str | None]:
+    """(gross, net, why gross is missing, why net is missing). One place, so Overview and the audit card cannot disagree.
+    Gross is None when any sold share has no earlier buy; net is also None when charges could not be estimated."""
+    rows = list(report.realized)
+    if any(r.realized_gross is None for r in rows):
+        why = "Some sold shares have no earlier buy in your tradebooks yet."
+        return None, None, why, why
+    gross = _ZERO
+    for r in rows:
+        gross = MONEY_CONTEXT.add(gross, r.realized_gross)
+    if report.status == "UNAVAILABLE" or any(r.realized_net is None for r in rows):
+        return gross, None, None, "No statutory rates are available, so net-of-charges is not shown."
+    net = _ZERO
+    for r in rows:
+        net = MONEY_CONTEXT.add(net, r.realized_net)
+    return gross, net, None, None
+
+
 def estimate_charges(entries: list[LedgerEntry], config: ChargesConfig | None, *, as_of: datetime | None = None,
                      corporate_actions: tuple[CorporateAction, ...] = ()) -> ChargesReport:
     if as_of is not None:

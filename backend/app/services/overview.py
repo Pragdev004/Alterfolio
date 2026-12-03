@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from app.domain.enums import TradeSide
 from app.domain.numeric import MONEY_CONTEXT
-from app.services.charges import ChargesReport
+from app.services.charges import ChargesReport, realized_totals
 from app.services.holdings import LedgerEntry
 from app.services.portfolio_summary import PortfolioSummary, ValuationStatus
 from app.services.sources import SourceState
@@ -87,17 +87,11 @@ def build_overview(summary: PortfolioSummary, charges: ChargesReport, states: li
         net_worth = MONEY_CONTEXT.subtract(total_assets, liabilities)
 
     # realized (gross and net of estimated charges) and unrealized
-    realized = list(charges.realized)
-    if any(r.realized_gross is None for r in realized):
-        realized_gross = realized_net = None
-        reasons["realized_gross"] = reasons["realized_net"] = "Some sold shares have no earlier buy in your tradebooks yet."
-    else:
-        realized_gross = _sum([r.realized_gross for r in realized])
-        if charges.status in ("UNAVAILABLE",) or any(r.realized_net is None for r in realized):
-            realized_net = None
-            reasons["realized_net"] = "No statutory rates are available, so net-of-charges is not shown."
-        else:
-            realized_net = _sum([r.realized_net for r in realized])
+    realized_gross, realized_net, why_gross, why_net = realized_totals(charges)
+    if why_gross:
+        reasons["realized_gross"] = why_gross
+    if why_net:
+        reasons["realized_net"] = why_net
     unrealized = summary.total_unrealized_pnl
     if unrealized is None:
         reasons["unrealized"] = ("Some buy-side charges are unknown, so profit and loss is not stated." if not summary.cost_basis_complete
