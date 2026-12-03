@@ -28,8 +28,9 @@ Single local user. Tradebooks can be uploaded in any order; a sell with no earli
 The backend formats every number; the frontend renders `display` strings and never formats or computes.
 
 ## Capabilities and Constraints
-Specs: `docs/specs/013-frontend.md`, `docs/specs/013a-analysis-read-api.md`. Screens: upload, holdings, trip list, trip
-detail (luck test, regime split, alternatives), behaviour costs, ask-the-analyst. WCAG AA. No manual trade entry.
+Specs: `docs/specs/013-frontend.md`, `docs/specs/013a-analysis-read-api.md`. Three destinations: Overview (net worth, P&L, trading cashflow, audit card), Audit & Holdings (holdings, trip list, trip
+detail, behaviour costs), Sources & PAN Vault (registry, typed balances, upload), plus a Copilot drawer (ask-the-analyst).
+WCAG AA. No manual trade entry; balances for non-trade sources are typed, dated and labelled as entered. PAN is kept masked only.
 
 ## Brand Commitments
 The feeling to leave: "honest, calm, nothing hidden". Never casino, never hype.
