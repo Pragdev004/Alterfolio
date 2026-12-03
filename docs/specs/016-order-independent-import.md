@@ -1,6 +1,8 @@
-# Feature 016: order-independent import (SPEC, awaiting owner review, no code yet)
+# Feature 016: order-independent import (SPEC, IMPLEMENTED)
 
-Status: proposed 2026-10-19. Replaces the "upload your oldest tradebook first" rule. Supersedes parts of 002 (oversell and
+Status: owner approved 2026-12-03 with all six recommended answers (section 13); implemented per `docs/plans/016-*.md`, whose
+"As-built deviations" win where they differ (no `coverage_version` in the cache key; unmatched reason text names the quantity,
+not the coverage date). Live PostgreSQL migration 0004 is unverified. Originally proposed 2026-10-19. Replaces the "upload your oldest tradebook first" rule. Supersedes parts of 002 (oversell and
 quarantine at import) and the import-order wording in 013. Owner decisions needed are in section 12.
 
 ## 1. Problem
