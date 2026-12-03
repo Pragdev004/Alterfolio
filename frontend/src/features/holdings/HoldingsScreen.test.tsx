@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -102,6 +102,39 @@ describe("Holdings", () => {
     const warning = await screen.findByRole("alert");
     expect(warning).toHaveTextContent("1 row was rejected at import; figures may be wrong");
     expect(within(warning).getByRole("link", { name: "See the upload results" })).toHaveAttribute("href", "/upload#previous");
+  });
+
+  it("shows the server's freshness and pacing sentences, and formats nothing itself", async () => {
+    serve("valued");
+    renderApp("/holdings");
+    const note = await screen.findByLabelText("Price freshness");
+    expect(note).toHaveTextContent(valued.freshness.text);
+    expect(note).toHaveTextContent(valued.pacing.text);
+  });
+
+  it("refetches prices on the interval the server asks for, not on a client clock", async () => {
+    let calls = 0;
+    serve("valued");
+    server.use(http.get("*/portfolio/summary", () => {
+      calls += 1;
+      return HttpResponse.json({ ...valued, pacing: { ...valued.pacing, refresh_after_seconds: 1 } });
+    }));
+    renderApp("/holdings");
+    await screen.findByLabelText("Price freshness");
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2), { timeout: 4000 });
+  });
+
+  it("does not poll when the server says the market is closed for a long while", async () => {
+    let calls = 0;
+    serve("valued");
+    server.use(http.get("*/portfolio/summary", () => {
+      calls += 1;
+      return HttpResponse.json(valued);
+    }));
+    renderApp("/holdings");
+    await screen.findByLabelText("Price freshness");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(calls).toBe(1);
   });
 
   it("a gap between uploads shows the server's sentence beside the figures and links to the coverage", async () => {

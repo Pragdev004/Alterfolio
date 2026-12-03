@@ -101,6 +101,11 @@ export function HoldingsScreen() {
       <div className="title"><h1>Holdings</h1><span className="sub">What your ledger says you hold now</span></div>
 
       <RejectedRowsWarning />
+      {s && (
+        <p className="strip-note" aria-label="Price freshness">
+          <span>{s.freshness.text}</span> <span>{s.pacing.text}</span>
+        </p>
+      )}
       {summary.isPending && <Skeleton label="Fetching prices" />}
       {failed && <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />}
       {stale && <RefreshFailed at={summary.dataUpdatedAt} onRetry={() => void summary.refetch()} />}

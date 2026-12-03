@@ -1,6 +1,19 @@
 {
  "basis": "CURRENT",
  "cost_basis_complete": false,
+ "freshness": {
+  "flag": "CURRENT",
+  "missing_count": 0,
+  "newest_price_at": "2026-12-01T09:00:00Z",
+  "newest_price_at_display": "1 Dec 2026, 14:30 IST",
+  "oldest_price_at": "2026-12-01T09:00:00Z",
+  "oldest_price_at_display": "1 Dec 2026, 14:30 IST",
+  "sources": [
+   "fake"
+  ],
+  "stale_count": 0,
+  "text": "Prices from fake, as of 1 Dec 2026, 14:30 IST."
+ },
  "holdings": [
   {
    "average_buy_price": "100.400000",
@@ -44,6 +57,14 @@
  ],
  "holdings_count": 1,
  "incomplete_cost_basis_count": 1,
+ "pacing": {
+  "holidays_modelled": false,
+  "market_state": "CLOSED",
+  "next_open": "2026-12-02T03:45:00Z",
+  "next_open_display": "2 Dec 2026, 09:15 IST",
+  "refresh_after_seconds": 3600,
+  "text": "The market is closed. Prices are not refreshed until it opens (2 Dec 2026, 09:15 IST). Exchange holidays are not modelled."
+ },
  "schema_version": 1,
  "status_label": "PARTIAL",
  "status_text": "1 of 1 holdings valued. Cost basis is incomplete for 1 of 1 holding, so profit and loss is not shown.",

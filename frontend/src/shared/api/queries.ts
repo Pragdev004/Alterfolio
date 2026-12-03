@@ -47,8 +47,16 @@ export const useBiases = (asOf: string | null) =>
   });
 
 // Holdings are current, not as-of, and prices move: keep them fresh for a minute only.
+/** Paced by the server: it says how long to wait (a steady minute while the market is open, calm when closed). No per-second ticks,
+ * no clock logic here, and nothing is polled while the tab is hidden. */
 export const useSummary = () =>
-  useQuery({ queryKey: ["portfolio", "summary"], queryFn: ({ signal }) => getJson<SummaryOut>("/portfolio/summary", {}, signal), staleTime: 60_000 });
+  useQuery({
+    queryKey: ["portfolio", "summary"],
+    queryFn: ({ signal }) => getJson<SummaryOut>("/portfolio/summary", {}, signal),
+    staleTime: 60_000,
+    refetchInterval: (query) => (query.state.data ? query.state.data.pacing.refresh_after_seconds * 1000 : false),
+    refetchIntervalInBackground: false,
+  });
 
 export const useHoldings = () =>
   useQuery({ queryKey: ["portfolio", "holdings"], queryFn: ({ signal }) => getJson<HoldingOut[]>("/portfolio/holdings", {}, signal), staleTime: 60_000 });

@@ -162,6 +162,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Charges
+         * @description Gross versus net-of-charges cost and realized P&L, with estimated statutory charges on trades that came without fees.
+         *     Point-in-time: `as_of` (timezone-aware) keeps only trades at or before it.
+         */
+        get: operations["charges_portfolio_charges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portfolio/holdings": {
         parameters: {
             query?: never;
@@ -360,6 +381,86 @@ export interface components {
             /** Trip Ids */
             trip_ids: string[];
         };
+        /** ChargeTotalsOut */
+        ChargeTotalsOut: {
+            /** Brokerage */
+            brokerage: string;
+            /** brokerage display */
+            brokerage_display: string;
+            /** brokerage unavailable reason */
+            brokerage_unavailable_reason?: string | null;
+            /** Dp */
+            dp: string;
+            /** dp display */
+            dp_display: string;
+            /** dp unavailable reason */
+            dp_unavailable_reason?: string | null;
+            /** Exchange Txn */
+            exchange_txn: string;
+            /** exchange_txn display */
+            exchange_txn_display: string;
+            /** exchange_txn unavailable reason */
+            exchange_txn_unavailable_reason?: string | null;
+            /** Gst */
+            gst: string;
+            /** gst display */
+            gst_display: string;
+            /** gst unavailable reason */
+            gst_unavailable_reason?: string | null;
+            /** Sebi */
+            sebi: string;
+            /** sebi display */
+            sebi_display: string;
+            /** sebi unavailable reason */
+            sebi_unavailable_reason?: string | null;
+            /** Stamp Duty */
+            stamp_duty: string;
+            /** stamp_duty display */
+            stamp_duty_display: string;
+            /** stamp_duty unavailable reason */
+            stamp_duty_unavailable_reason?: string | null;
+            /** Stt */
+            stt: string;
+            /** stt display */
+            stt_display: string;
+            /** stt unavailable reason */
+            stt_unavailable_reason?: string | null;
+            /** Total */
+            total: string;
+            /** total display */
+            total_display: string;
+            /** total unavailable reason */
+            total_unavailable_reason?: string | null;
+        };
+        /** ChargesOut */
+        ChargesOut: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Confidence */
+            confidence: ("UNVERIFIED_RATES" | "VERIFIED_RATES") | null;
+            /** Confidence Text */
+            confidence_text: string;
+            /** Holdings */
+            holdings: components["schemas"]["HoldingChargesOut"][];
+            /** Rates Verified On */
+            rates_verified_on: string | null;
+            /** Realized */
+            realized: components["schemas"]["RealizedChargesOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ESTIMATED" | "PARTIAL" | "UNAVAILABLE" | "NOT_NEEDED";
+            /** Status Text */
+            status_text: string;
+            totals: components["schemas"]["ChargeTotalsOut"] | null;
+            /** Trades Estimated */
+            trades_estimated: number;
+            /** Trades Provided */
+            trades_provided: number;
+            /** Trades Without Rates */
+            trades_without_rates: number;
+        };
         /** CoverageOut */
         CoverageOut: {
             /**
@@ -418,6 +519,37 @@ export interface components {
             /** Trips */
             trips: number;
         };
+        /**
+         * FreshnessOut
+         * @description How current the prices behind this valuation are (Feature 017).
+         */
+        FreshnessOut: {
+            /**
+             * Flag
+             * @enum {string}
+             */
+            flag: "CURRENT" | "PARTIAL" | "STALE" | "UNAVAILABLE";
+            /** Missing Count */
+            missing_count: number;
+            /** Newest Price At */
+            newest_price_at: string | null;
+            /** newest_price_at display */
+            newest_price_at_display: string;
+            /** newest_price_at unavailable reason */
+            newest_price_at_unavailable_reason?: string | null;
+            /** Oldest Price At */
+            oldest_price_at: string | null;
+            /** oldest_price_at display */
+            oldest_price_at_display: string;
+            /** oldest_price_at unavailable reason */
+            oldest_price_at_unavailable_reason?: string | null;
+            /** Sources */
+            sources: string[];
+            /** Stale Count */
+            stale_count: number;
+            /** Text */
+            text: string;
+        };
         /** GroupOut */
         GroupOut: {
             ALT: components["schemas"]["BaselineSummaryOut"];
@@ -457,6 +589,37 @@ export interface components {
         HistogramsOut: {
             ALT: components["schemas"]["HistogramOut"] | null;
             NIFTY: components["schemas"]["HistogramOut"] | null;
+        };
+        /** HoldingChargesOut */
+        HoldingChargesOut: {
+            /** Charges */
+            charges: string | null;
+            /** charges display */
+            charges_display: string;
+            /** charges unavailable reason */
+            charges_unavailable_reason?: string | null;
+            /** Invested Gross */
+            invested_gross: string;
+            /** invested_gross display */
+            invested_gross_display: string;
+            /** invested_gross unavailable reason */
+            invested_gross_unavailable_reason?: string | null;
+            /** Invested Net */
+            invested_net: string | null;
+            /** invested_net display */
+            invested_net_display: string;
+            /** invested_net unavailable reason */
+            invested_net_unavailable_reason?: string | null;
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string | null;
+            /** Quantity */
+            quantity: string;
+            /** quantity display */
+            quantity_display: string;
+            /** quantity unavailable reason */
+            quantity_unavailable_reason?: string | null;
         };
         /**
          * HoldingOut
@@ -657,6 +820,32 @@ export interface components {
             /** Unavailable Reason */
             unavailable_reason: string | null;
         };
+        /**
+         * PacingOut
+         * @description When to look again. The client uses `refresh_after_seconds` as its refetch interval and keeps no clock logic.
+         */
+        PacingOut: {
+            /**
+             * Holidays Modelled
+             * @default false
+             */
+            holidays_modelled: boolean;
+            /**
+             * Market State
+             * @enum {string}
+             */
+            market_state: "OPEN" | "CLOSED";
+            /** Next Open */
+            next_open: string | null;
+            /** next_open display */
+            next_open_display: string;
+            /** next_open unavailable reason */
+            next_open_unavailable_reason?: string | null;
+            /** Refresh After Seconds */
+            refresh_after_seconds: number;
+            /** Text */
+            text: string;
+        };
         /** PickExclusionOut */
         PickExclusionOut: {
             /** Baseline */
@@ -727,6 +916,37 @@ export interface components {
             source: string;
             /** Symbol */
             symbol: string;
+        };
+        /** RealizedChargesOut */
+        RealizedChargesOut: {
+            /** Charges */
+            charges: string | null;
+            /** charges display */
+            charges_display: string;
+            /** charges unavailable reason */
+            charges_unavailable_reason?: string | null;
+            /** Isin */
+            isin: string | null;
+            /** Note */
+            note?: string | null;
+            /** Realized Gross */
+            realized_gross: string | null;
+            /** realized_gross display */
+            realized_gross_display: string;
+            /** realized_gross unavailable reason */
+            realized_gross_unavailable_reason?: string | null;
+            /** Realized Net */
+            realized_net: string | null;
+            /** realized_net display */
+            realized_net_display: string;
+            /** realized_net unavailable reason */
+            realized_net_unavailable_reason?: string | null;
+            /** Unmatched Quantity */
+            unmatched_quantity: string;
+            /** unmatched_quantity display */
+            unmatched_quantity_display: string;
+            /** unmatched_quantity unavailable reason */
+            unmatched_quantity_unavailable_reason?: string | null;
         };
         /** ReasonOut */
         ReasonOut: {
@@ -857,12 +1077,14 @@ export interface components {
             basis: "CURRENT";
             /** Cost Basis Complete */
             cost_basis_complete: boolean;
+            freshness: components["schemas"]["FreshnessOut"];
             /** Holdings */
             holdings: components["schemas"]["SummaryHoldingOut"][];
             /** Holdings Count */
             holdings_count: number;
             /** Incomplete Cost Basis Count */
             readonly incomplete_cost_basis_count: number;
+            pacing: components["schemas"]["PacingOut"];
             /**
              * Schema Version
              * @default 1
@@ -1490,6 +1712,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+        };
+    };
+    charges_portfolio_charges_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

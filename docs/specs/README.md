@@ -25,6 +25,7 @@ the approved decisions live in `docs/plans/`, the product-level requirements in 
 | `010-langgraph-analyst.md` | LangGraph analyst over structured quant output | Committed; spec status: UNREVIEWED BY OWNER |
 | `011-portfolio-analysis-wiring.md` | Portfolio analysis service, `POST /api/analyst/ask`, offline demo | Committed; spec status: UNREVIEWED BY OWNER |
 | `014-data-gaps-corporate-actions.md` | Nifty 50 baseline, corporate-action fold, reference-data path, declared units | Partial: fetch script, Nifty 50 snapshot loader, split/bonus fold committed; declared units pending |
+| `017-statutory-charges-paced-valuation.md` | Estimated statutory charges (gross vs net, unverified rates labelled), paced valuation hint, price freshness | Implemented; rates unverified; no charges screen yet |
 
 Not yet delivered: Feature 002 final review (docs sweep, live-PostgreSQL verification). Features 005-008: see their rows.
 Post-fix results, 2026-10-16 (recorded, not rerun when this note was written): portable full suite 2,057 passed,

@@ -364,6 +364,289 @@
     "title": "BlockOut",
     "type": "object"
    },
+   "ChargeTotalsOut": {
+    "properties": {
+     "brokerage": {
+      "title": "Brokerage",
+      "type": "string"
+     },
+     "brokerage_display": {
+      "title": "brokerage display",
+      "type": "string"
+     },
+     "brokerage_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "brokerage unavailable reason"
+     },
+     "dp": {
+      "title": "Dp",
+      "type": "string"
+     },
+     "dp_display": {
+      "title": "dp display",
+      "type": "string"
+     },
+     "dp_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "dp unavailable reason"
+     },
+     "exchange_txn": {
+      "title": "Exchange Txn",
+      "type": "string"
+     },
+     "exchange_txn_display": {
+      "title": "exchange_txn display",
+      "type": "string"
+     },
+     "exchange_txn_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "exchange_txn unavailable reason"
+     },
+     "gst": {
+      "title": "Gst",
+      "type": "string"
+     },
+     "gst_display": {
+      "title": "gst display",
+      "type": "string"
+     },
+     "gst_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "gst unavailable reason"
+     },
+     "sebi": {
+      "title": "Sebi",
+      "type": "string"
+     },
+     "sebi_display": {
+      "title": "sebi display",
+      "type": "string"
+     },
+     "sebi_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "sebi unavailable reason"
+     },
+     "stamp_duty": {
+      "title": "Stamp Duty",
+      "type": "string"
+     },
+     "stamp_duty_display": {
+      "title": "stamp_duty display",
+      "type": "string"
+     },
+     "stamp_duty_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "stamp_duty unavailable reason"
+     },
+     "stt": {
+      "title": "Stt",
+      "type": "string"
+     },
+     "stt_display": {
+      "title": "stt display",
+      "type": "string"
+     },
+     "stt_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "stt unavailable reason"
+     },
+     "total": {
+      "title": "Total",
+      "type": "string"
+     },
+     "total_display": {
+      "title": "total display",
+      "type": "string"
+     },
+     "total_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "total unavailable reason"
+     }
+    },
+    "required": [
+     "stt",
+     "stamp_duty",
+     "exchange_txn",
+     "sebi",
+     "brokerage",
+     "gst",
+     "dp",
+     "total",
+     "stt_display",
+     "stamp_duty_display",
+     "exchange_txn_display",
+     "sebi_display",
+     "brokerage_display",
+     "gst_display",
+     "dp_display",
+     "total_display"
+    ],
+    "title": "ChargeTotalsOut",
+    "type": "object"
+   },
+   "ChargesOut": {
+    "properties": {
+     "assumptions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "enum": [
+         "UNVERIFIED_RATES",
+         "VERIFIED_RATES"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "confidence_text": {
+      "title": "Confidence Text",
+      "type": "string"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/HoldingChargesOut"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "rates_verified_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rates Verified On"
+     },
+     "realized": {
+      "items": {
+       "$ref": "#/components/schemas/RealizedChargesOut"
+      },
+      "title": "Realized",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "ESTIMATED",
+       "PARTIAL",
+       "UNAVAILABLE",
+       "NOT_NEEDED"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_text": {
+      "title": "Status Text",
+      "type": "string"
+     },
+     "totals": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChargeTotalsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "trades_estimated": {
+      "title": "Trades Estimated",
+      "type": "integer"
+     },
+     "trades_provided": {
+      "title": "Trades Provided",
+      "type": "integer"
+     },
+     "trades_without_rates": {
+      "title": "Trades Without Rates",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "status",
+     "status_text",
+     "confidence",
+     "confidence_text",
+     "rates_verified_on",
+     "assumptions",
+     "trades_estimated",
+     "trades_provided",
+     "trades_without_rates",
+     "totals",
+     "holdings",
+     "realized"
+    ],
+    "title": "ChargesOut",
+    "type": "object"
+   },
    "CoverageOut": {
     "properties": {
      "from_date": {
@@ -492,6 +775,107 @@
      "trips"
     ],
     "title": "ExcludedListingOut",
+    "type": "object"
+   },
+   "FreshnessOut": {
+    "description": "How current the prices behind this valuation are (Feature 017).",
+    "properties": {
+     "flag": {
+      "enum": [
+       "CURRENT",
+       "PARTIAL",
+       "STALE",
+       "UNAVAILABLE"
+      ],
+      "title": "Flag",
+      "type": "string"
+     },
+     "missing_count": {
+      "title": "Missing Count",
+      "type": "integer"
+     },
+     "newest_price_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Newest Price At"
+     },
+     "newest_price_at_display": {
+      "title": "newest_price_at display",
+      "type": "string"
+     },
+     "newest_price_at_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "newest_price_at unavailable reason"
+     },
+     "oldest_price_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Price At"
+     },
+     "oldest_price_at_display": {
+      "title": "oldest_price_at display",
+      "type": "string"
+     },
+     "oldest_price_at_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "oldest_price_at unavailable reason"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "stale_count": {
+      "title": "Stale Count",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "flag",
+     "text",
+     "sources",
+     "newest_price_at",
+     "oldest_price_at",
+     "stale_count",
+     "missing_count",
+     "newest_price_at_display",
+     "oldest_price_at_display"
+    ],
+    "title": "FreshnessOut",
     "type": "object"
    },
    "GroupOut": {
@@ -629,6 +1013,136 @@
      "NIFTY"
     ],
     "title": "HistogramsOut",
+    "type": "object"
+   },
+   "HoldingChargesOut": {
+    "properties": {
+     "charges": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Charges"
+     },
+     "charges_display": {
+      "title": "charges display",
+      "type": "string"
+     },
+     "charges_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "charges unavailable reason"
+     },
+     "invested_gross": {
+      "title": "Invested Gross",
+      "type": "string"
+     },
+     "invested_gross_display": {
+      "title": "invested_gross display",
+      "type": "string"
+     },
+     "invested_gross_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "invested_gross unavailable reason"
+     },
+     "invested_net": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invested Net"
+     },
+     "invested_net_display": {
+      "title": "invested_net display",
+      "type": "string"
+     },
+     "invested_net_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "invested_net unavailable reason"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "string"
+     },
+     "quantity_display": {
+      "title": "quantity display",
+      "type": "string"
+     },
+     "quantity_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "quantity unavailable reason"
+     }
+    },
+    "required": [
+     "isin",
+     "name",
+     "quantity",
+     "invested_gross",
+     "invested_net",
+     "charges",
+     "quantity_display",
+     "invested_gross_display",
+     "invested_net_display",
+     "charges_display"
+    ],
+    "title": "HoldingChargesOut",
     "type": "object"
    },
    "HoldingOut": {
@@ -1269,6 +1783,68 @@
     "title": "OutcomeOut",
     "type": "object"
    },
+   "PacingOut": {
+    "description": "When to look again. The client uses `refresh_after_seconds` as its refetch interval and keeps no clock logic.",
+    "properties": {
+     "holidays_modelled": {
+      "default": false,
+      "title": "Holidays Modelled",
+      "type": "boolean"
+     },
+     "market_state": {
+      "enum": [
+       "OPEN",
+       "CLOSED"
+      ],
+      "title": "Market State",
+      "type": "string"
+     },
+     "next_open": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Open"
+     },
+     "next_open_display": {
+      "title": "next_open display",
+      "type": "string"
+     },
+     "next_open_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "next_open unavailable reason"
+     },
+     "refresh_after_seconds": {
+      "title": "Refresh After Seconds",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "market_state",
+     "refresh_after_seconds",
+     "text",
+     "next_open",
+     "next_open_display"
+    ],
+    "title": "PacingOut",
+    "type": "object"
+   },
    "PickExclusionOut": {
     "properties": {
      "baseline": {
@@ -1494,6 +2070,142 @@
      "retrieved_at_display"
     ],
     "title": "QuoteOut",
+    "type": "object"
+   },
+   "RealizedChargesOut": {
+    "properties": {
+     "charges": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Charges"
+     },
+     "charges_display": {
+      "title": "charges display",
+      "type": "string"
+     },
+     "charges_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "charges unavailable reason"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "realized_gross": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Realized Gross"
+     },
+     "realized_gross_display": {
+      "title": "realized_gross display",
+      "type": "string"
+     },
+     "realized_gross_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "realized_gross unavailable reason"
+     },
+     "realized_net": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Realized Net"
+     },
+     "realized_net_display": {
+      "title": "realized_net display",
+      "type": "string"
+     },
+     "realized_net_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "realized_net unavailable reason"
+     },
+     "unmatched_quantity": {
+      "title": "Unmatched Quantity",
+      "type": "string"
+     },
+     "unmatched_quantity_display": {
+      "title": "unmatched_quantity display",
+      "type": "string"
+     },
+     "unmatched_quantity_unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "unmatched_quantity unavailable reason"
+     }
+    },
+    "required": [
+     "isin",
+     "realized_gross",
+     "realized_net",
+     "charges",
+     "unmatched_quantity",
+     "realized_gross_display",
+     "realized_net_display",
+     "charges_display",
+     "unmatched_quantity_display"
+    ],
+    "title": "RealizedChargesOut",
     "type": "object"
    },
    "ReasonOut": {
@@ -1962,6 +2674,9 @@
       "title": "Cost Basis Complete",
       "type": "boolean"
      },
+     "freshness": {
+      "$ref": "#/components/schemas/FreshnessOut"
+     },
      "holdings": {
       "items": {
        "$ref": "#/components/schemas/SummaryHoldingOut"
@@ -1977,6 +2692,9 @@
       "readOnly": true,
       "title": "Incomplete Cost Basis Count",
       "type": "integer"
+     },
+     "pacing": {
+      "$ref": "#/components/schemas/PacingOut"
      },
      "schema_version": {
       "const": 1,
@@ -2121,6 +2839,8 @@
      "total_unrealized_pnl",
      "cost_basis_complete",
      "holdings",
+     "freshness",
+     "pacing",
      "valuation_text",
      "incomplete_cost_basis_count",
      "status_label",
@@ -3659,6 +4379,54 @@
      }
     },
     "summary": "Import Tradebook"
+   }
+  },
+  "/portfolio/charges": {
+   "get": {
+    "description": "Gross versus net-of-charges cost and realized P&L, with estimated statutory charges on trades that came without fees.\nPoint-in-time: `as_of` (timezone-aware) keeps only trades at or before it.",
+    "operationId": "charges_portfolio_charges_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChargesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Charges"
    }
   },
   "/portfolio/holdings": {

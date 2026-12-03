@@ -1,9 +1,30 @@
 {
  "basis": "CURRENT",
  "cost_basis_complete": true,
+ "freshness": {
+  "flag": "CURRENT",
+  "missing_count": 0,
+  "newest_price_at": null,
+  "newest_price_at_display": "Unavailable",
+  "newest_price_at_unavailable_reason": "No price was used.",
+  "oldest_price_at": null,
+  "oldest_price_at_display": "Unavailable",
+  "oldest_price_at_unavailable_reason": "No price was used.",
+  "sources": [],
+  "stale_count": 0,
+  "text": "No holdings to value."
+ },
  "holdings": [],
  "holdings_count": 0,
  "incomplete_cost_basis_count": 0,
+ "pacing": {
+  "holidays_modelled": false,
+  "market_state": "CLOSED",
+  "next_open": "2026-12-02T03:45:00Z",
+  "next_open_display": "2 Dec 2026, 09:15 IST",
+  "refresh_after_seconds": 3600,
+  "text": "The market is closed. Prices are not refreshed until it opens (2 Dec 2026, 09:15 IST). Exchange holidays are not modelled."
+ },
  "schema_version": 1,
  "status_label": "COMPLETE",
  "status_text": "",
