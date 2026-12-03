@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
@@ -11,6 +12,7 @@ from app.config import Settings
 from app.db.session import make_session_factory
 from app.providers.market.port import MarketDataProvider
 from app.providers.market.yahoo import YahooProvider
+from app.services.analysis_toml import load_ledger_actions
 from app.services.portfolio_analysis import AnalysisConfig
 from app.services.analysis_read import AnalysisCache
 from app.services.errors import AnalysisTripNotFoundError, LedgerBusyError, LedgerError, TradeNotFoundError
@@ -44,6 +46,7 @@ def create_app(
     analysis_config: AnalysisConfig | None = None,
     retriever=None,
     analyst_llm=None,
+    corporate_actions: tuple | None = None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -54,6 +57,8 @@ def create_app(
             raise RuntimeError("only PostgreSQL is supported when running the server (SQLite is test-only)")
         session_factory = make_session_factory(settings.database_url)
         seed_user = True
+        if corporate_actions is None:  # a real server run reads the owner-reviewed file; injected sessions (tests) get none
+            corporate_actions = load_ledger_actions(Path(settings.ledger_corporate_actions_path))
     else:
         seed_user = False
 
@@ -73,6 +78,7 @@ def create_app(
     app.state.market_data = market_data or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.history_provider = history_provider or YahooProvider(timeout_seconds=settings.market_timeout_seconds)
     app.state.analysis_config = analysis_config or AnalysisConfig()
+    app.state.corporate_actions = tuple(corporate_actions or ())
     app.state.analysis_cache = AnalysisCache()  # in process, no TTL; keyed by the ledger version (Feature 013a)
     app.state.retriever = retriever  # None: no document retrieval wired (the analyst then cites no passages)
     app.state.analyst_llm = analyst_llm  # None: AI_PROVIDER decides (default none, offline)

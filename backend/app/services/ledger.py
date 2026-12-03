@@ -18,6 +18,7 @@ from app.domain.enums import (
     TradeStatus,
 )
 from app.domain import limits
+from app.domain.corporate_action import CorporateAction
 from app.domain.holding_key import HoldingKey
 from app.domain.instrument import Instrument
 from app.domain.numeric import EXACT_CONTEXT, MAX_AMOUNT, MAX_INPUT_EXPONENT, MIN_INPUT_EXPONENT, SCALE
@@ -218,10 +219,12 @@ class LedgerService:
         *,
         clock: Callable[[], datetime],
         id_factory: Callable[[], UUID] = uuid4,
+        corporate_actions: tuple[CorporateAction, ...] = (),
     ) -> None:
         self._repo = repository
         self._clock = clock
         self._new_id = id_factory
+        self.corporate_actions = tuple(corporate_actions)  # owner-reviewed splits/bonuses; () = no adjustment
 
     @classmethod
     def for_session(
@@ -230,8 +233,9 @@ class LedgerService:
         *,
         clock: Callable[[], datetime],
         id_factory: Callable[[], UUID] = uuid4,
+        corporate_actions: tuple[CorporateAction, ...] = (),
     ) -> "LedgerService":
-        return cls(TradeRepository(session), clock=clock, id_factory=id_factory)
+        return cls(TradeRepository(session), clock=clock, id_factory=id_factory, corporate_actions=corporate_actions)
 
     # ---- reads ---------------------------------------------------------------
 
@@ -248,7 +252,7 @@ class LedgerService:
         if as_of is not None and (as_of.tzinfo is None or as_of.utcoffset() is None):
             raise InvalidTradeError("as_of must be timezone-aware")
         entries = [_to_entry(t) for t in self._repo.list_effective(user_id=user_id)]
-        return fold_holdings(entries, as_of=as_of)
+        return fold_holdings(entries, as_of=as_of, corporate_actions=self.corporate_actions)
 
     def effective_trade_count(self, *, user_id: UUID) -> int:
         """Effective trades: EXECUTED rows that are not superseded (the set holdings are folded from)."""
@@ -389,6 +393,6 @@ class LedgerService:
         if candidate.status is TradeStatus.EXECUTED:
             key_of[candidate.id] = HoldingKey.of(candidate.isin, candidate.symbol, candidate.exchange)
             entries.append(_to_entry(candidate))
-        over = find_oversell(entries, group_key=lambda e: key_of[e.id])
+        over = find_oversell(entries, group_key=lambda e: key_of[e.id], corporate_actions=self.corporate_actions)
         if over is not None:
             raise OversellError(over.instrument, over.entry_id, over.held, over.requested)

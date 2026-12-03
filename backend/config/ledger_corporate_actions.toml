@@ -1,0 +1,12 @@
+# Splits and bonuses APPLIED to holdings (Feature 014). YOU fill this in from the NSE corporate-actions list; nothing is assumed.
+# Empty means no adjustment. Only split and bonus are representable; a demerger or merger cannot be derived from the ledger
+# and belongs in corporate_actions_reviewed.toml as an exclusion instead.
+#
+# multiplier = shares held after / shares held before (quoted string, exact): 1:1 bonus = "2", 1:5 face-value split = "5",
+# 3:2 bonus = "2.5". The effect starts at the beginning of ex_date (IST). A result that is not a whole number of shares is rejected.
+#
+# [[action]]
+# isin = "INE000000000"
+# ex_date = "2024-10-28"
+# kind = "bonus"
+# multiplier = "2"

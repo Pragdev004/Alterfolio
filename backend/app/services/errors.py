@@ -23,6 +23,17 @@ class OversellError(LedgerError):
         )
 
 
+class CorporateActionError(LedgerError):
+    code = "corporate_action_invalid"
+
+    def __init__(self, isin: str, ex_date, held: Decimal, adjusted: Decimal):
+        self.isin = isin
+        super().__init__(
+            f"corporate action {isin} ex {ex_date} turns {held} shares into {adjusted}: not a whole number of shares "
+            "(cash in lieu is not modelled); review the action"
+        )
+
+
 class AlreadySupersededError(LedgerError):
     code = "already_superseded"
 

@@ -29,13 +29,15 @@ def get_current_user_id(request: Request) -> UUID:
 
 def get_ledger(request: Request, session: Session = Depends(get_session)) -> LedgerService:
     return LedgerService.for_session(
-        session, clock=request.app.state.clock, id_factory=request.app.state.id_factory
+        session, clock=request.app.state.clock, id_factory=request.app.state.id_factory,
+        corporate_actions=request.app.state.corporate_actions,
     )
 
 
 def get_import_service(request: Request, session: Session = Depends(get_session)) -> TradebookImportService:
     return TradebookImportService.for_session(
-        session, clock=request.app.state.clock, id_factory=request.app.state.id_factory
+        session, clock=request.app.state.clock, id_factory=request.app.state.id_factory,
+        corporate_actions=request.app.state.corporate_actions,
     )
 
 

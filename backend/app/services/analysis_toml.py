@@ -3,8 +3,10 @@
 import tomllib
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from app.domain.corporate_action import ActionKind, CorporateAction
 from app.domain.enums import Exchange
 from app.domain.instrument import Instrument
 from app.quant.luck_test.types import Candidate
@@ -35,6 +37,29 @@ def load_universe(path: Path) -> UniverseFile:
         raise ValueError("the universe file lists no instruments")
     cands = tuple(Candidate(Instrument(r["symbol"], Exchange(r.get("exchange", "NSE"))), r["isin"]) for r in rows)
     return UniverseFile(cands, True, note)
+
+
+_ACTION_KEYS = {"isin", "ex_date", "kind", "multiplier"}
+
+
+def load_ledger_actions(path: Path) -> tuple[CorporateAction, ...]:
+    """Owner-reviewed splits and bonuses applied to holdings (Feature 014). Missing file = none. Strict: unknown keys, a
+    non-string multiplier (a float would lose exactness) or an unrepresentable kind (demerger, merger, ...) fail loudly."""
+    path = Path(path)
+    if not path.exists():
+        return ()
+    out = []
+    for n, row in enumerate(tomllib.loads(path.read_text(encoding="utf-8")).get("action", []), 1):
+        if set(row) != _ACTION_KEYS:
+            raise ValueError(f"{path.name} action #{n}: keys must be exactly {sorted(_ACTION_KEYS)}")
+        if not isinstance(row["multiplier"], str):
+            raise ValueError(f"{path.name} action #{n}: multiplier must be a quoted string, e.g. \"2\"")
+        try:
+            out.append(CorporateAction(str(row["isin"]), date.fromisoformat(str(row["ex_date"])), ActionKind(row["kind"]),
+                                       Decimal(row["multiplier"])))
+        except (ValueError, InvalidOperation) as exc:
+            raise ValueError(f"{path.name} action #{n}: {exc}") from exc
+    return tuple(sorted(out, key=lambda a: (a.ex_date, a.isin)))
 
 
 def load_reviewed(path: Path) -> tuple[ReviewedWindow, ...]:

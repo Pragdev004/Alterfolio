@@ -9,7 +9,8 @@ from app.domain.enums import TradeSide
 from app.domain.holding_key import HoldingKey
 from app.domain.instrument import Instrument
 from app.domain.numeric import MAX_AMOUNT, MONEY_CONTEXT
-from app.services.errors import NumericLimitError, OversellError
+from app.domain.corporate_action import CorporateAction
+from app.services.errors import CorporateActionError, NumericLimitError, OversellError
 
 _ZERO = Decimal(0)
 
@@ -108,8 +109,21 @@ def canonical_order(entries: list[LedgerEntry]) -> list[LedgerEntry]:
     )
 
 
+def _apply_action(states: dict, action: CorporateAction) -> None:
+    """Scale the quantity of every group with the action's ISIN; total cost is untouched (average cost is derived)."""
+    for key, st in states.items():
+        if getattr(key, "isin", None) != action.isin or st.quantity <= _ZERO:
+            continue
+        adjusted = MONEY_CONTEXT.multiply(st.quantity, action.quantity_multiplier)
+        if adjusted != adjusted.to_integral_value():
+            raise CorporateActionError(action.isin, action.ex_date, st.quantity, adjusted)
+        st.quantity = adjusted
+        _within_range(st.quantity)
+
+
 def _fold(
-    entries: list[LedgerEntry], group_key: Callable[[LedgerEntry], Hashable] | None = None
+    entries: list[LedgerEntry], group_key: Callable[[LedgerEntry], Hashable] | None = None,
+    corporate_actions: tuple[CorporateAction, ...] = (),
 ) -> tuple[Oversell | None, dict]:
     """Fold in canonical order. BUY fees and taxes join the cost; SELL fees and taxes reduce net proceeds only.
 
@@ -117,7 +131,10 @@ def _fold(
     """
     ctx = MONEY_CONTEXT
     states: dict = {}
+    pending = sorted(corporate_actions, key=lambda a: (a.effective_from, a.isin))
     for e in canonical_order(entries):
+        while pending and pending[0].effective_from <= e.trade_timestamp:
+            _apply_action(states, pending.pop(0))
         st = states.setdefault(holding_key(e) if group_key is None else group_key(e), _State())
         st.listings.add(e.instrument)
         if e.name is not None:
@@ -146,22 +163,27 @@ def _fold(
         st.cost_sold = ctx.add(st.cost_sold, cost_sold)
         st.sold = True
         _within_range(st.net_proceeds, st.cost_sold)
+    for action in pending:  # after the last trade: they still change the shares held now
+        _apply_action(states, action)
     return None, states
 
 
 def find_oversell(
-    entries: list[LedgerEntry], *, group_key: Callable[[LedgerEntry], Hashable] | None = None
+    entries: list[LedgerEntry], *, group_key: Callable[[LedgerEntry], Hashable] | None = None,
+    corporate_actions: tuple[CorporateAction, ...] = (),
 ) -> Oversell | None:
     """The first sell that exceeds what its group holds. `group_key` lets a caller group by something other than listing."""
-    return _fold(entries, group_key)[0]
+    return _fold(entries, group_key, corporate_actions)[0]
 
 
-def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None) -> LedgerSummary:
+def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None,
+                corporate_actions: tuple[CorporateAction, ...] = ()) -> LedgerSummary:
     if as_of is not None:
         if as_of.tzinfo is None or as_of.utcoffset() is None:
             raise ValueError("as_of must be timezone-aware")
         entries = [e for e in entries if e.trade_timestamp <= as_of]
-    oversell, states = _fold(entries)
+        corporate_actions = tuple(a for a in corporate_actions if a.effective_from <= as_of)  # point-in-time
+    oversell, states = _fold(entries, None, corporate_actions)
     if oversell is not None:
         raise OversellError(oversell.instrument, oversell.entry_id, oversell.held, oversell.requested)
 
@@ -194,5 +216,6 @@ def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None) -> Le
     return LedgerSummary(sorted(holdings, key=order), sorted(realized, key=order))
 
 
-def fold_holdings(entries: list[LedgerEntry], as_of: datetime | None = None) -> list[Holding]:
-    return fold_ledger(entries, as_of).holdings
+def fold_holdings(entries: list[LedgerEntry], as_of: datetime | None = None,
+                  corporate_actions: tuple[CorporateAction, ...] = ()) -> list[Holding]:
+    return fold_ledger(entries, as_of, corporate_actions).holdings

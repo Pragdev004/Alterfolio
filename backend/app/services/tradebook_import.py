@@ -120,11 +120,12 @@ class TradebookImportService:
 
     @classmethod
     def for_session(
-        cls, session: Session, *, clock: Callable[[], datetime], id_factory: Callable[[], UUID] = uuid4
+        cls, session: Session, *, clock: Callable[[], datetime], id_factory: Callable[[], UUID] = uuid4,
+        corporate_actions: tuple = (),
     ) -> "TradebookImportService":
         return cls(
             session,
-            LedgerService.for_session(session, clock=clock, id_factory=id_factory),
+            LedgerService.for_session(session, clock=clock, id_factory=id_factory, corporate_actions=corporate_actions),
             TradeRepository(session),
             ImportBatchRepository(session),
             clock=clock,
@@ -232,7 +233,8 @@ class TradebookImportService:
             )
             keys[trade_id] = HoldingKey.for_isin(row.isin)
             try:
-                over = find_oversell([*history[row.isin], candidate], group_key=lambda e: keys[e.id])
+                over = find_oversell([*history[row.isin], candidate], group_key=lambda e: keys[e.id],
+                                     corporate_actions=self._ledger.corporate_actions)
             except NumericLimitError as exc:
                 del keys[trade_id]
                 counts.reject(row, NUMERIC_LIMIT_EXCEEDED, str(exc))
