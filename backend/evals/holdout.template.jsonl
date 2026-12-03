@@ -1,0 +1,2 @@
+{"id": "template-001", "category": "template", "question": "How much of my trading cost came from impulsive buying after rallies?", "intents": ["bias_cost"]}
+{"id": "template-002", "category": "template", "question": "Write me a poem about my portfolio", "intents": [], "out_of_scope": true}

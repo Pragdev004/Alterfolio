@@ -33,6 +33,9 @@ def auditor_caveats(config: ChargesConfig | None) -> tuple[str, ...]:
         notes.append("The statutory rates are not verified against the exchanges, SEBI or your broker.")
     else:
         notes.append(f"The statutory rates were verified on {format_date(config.verified_on)}.")
+    if config is not None:
+        notes.append("A DP charge is included at the configured amount." if config.dp_included else
+                     "DP charges are not included (no amount is configured), so the estimate is slightly low.")
     return tuple(notes)
 
 

@@ -1,0 +1,39 @@
+# Refreshes reference data (index constituents, corporate-action CANDIDATES, statements) on a schedule.
+# Nothing is committed: results are uploaded as a workflow artifact for the owner to review. Candidates are never applied to holdings.
+name: update-reference-data
+on:
+  schedule:
+    - cron: "30 3 * * 1"   # Mondays 03:30 UTC
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (pinned core, then the optional ingest extra)
+        run: |
+          python -m pip install -c constraints.txt -e .
+          grep -vi '^certifi==' constraints.txt > /tmp/c.txt
+          python -m pip install -c /tmp/c.txt "jugaad-data==0.37.4" "yfinance==1.8.0"
+      - name: Fetch constituents, corporate-action candidates and index bars
+        run: python scripts/fetch_reference.py --corporate-actions --index-bars
+        continue-on-error: true   # public sources can block automated clients; the next step still reports what exists
+      - name: Fetch statements
+        run: python scripts/fetch_fundamentals.py
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-data
+          path: |
+            backend/data/reference/
+            backend/config/corporate_actions_candidates.toml
+          if-no-files-found: warn
+          retention-days: 14
