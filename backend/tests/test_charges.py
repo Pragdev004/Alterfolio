@@ -36,8 +36,8 @@ def e(side, qty, price, minutes=0, *, isin=ALPHA, exchange=Exchange.NSE, provide
 def test_a_buy_adds_its_charges_to_the_cost_and_a_sale_reduces_net_realized_pnl():
     rep = estimate_charges([e(BUY, 10, 100), e(SELL, 4, 120, 5, bid="2")], CFG)
     assert rep.status == "ESTIMATED" and rep.trades_estimated == 2 and rep.trades_without_rates == 0
-    buy = D("1") + D("0.15") + D("0.0297") + D("0.001") + (D("0.0297") + D("0.001")) * D("0.18")  # turnover 1,000, hand-computed
-    assert buy == D("1.186226")
+    buy = D("1") + D("0.15") + D("0.0307") + D("0.001") + (D("0.0307") + D("0.001")) * D("0.18")  # turnover 1,000, hand-computed
+    assert buy == D("1.187406")
     (h,) = rep.holdings
     assert h.invested_gross == D(600) and h.invested_net - h.invested_gross == buy * D("0.6")  # 6 of 10 shares remain
     (r_,) = rep.realized
@@ -104,11 +104,11 @@ def configured(app):
     return app
 
 
-def test_the_route_reports_net_figures_with_server_displays_and_an_unverified_label(configured, client):
+def test_the_route_reports_net_figures_with_server_displays_and_a_verified_label(configured, client):
     post_csv(client, csv_bytes(r(1, qty="10", price="100", ts="2025-03-03T09:30:00"), r(2, side="sell", qty="4", price="120", ts="2025-03-04T09:30:00")))
     out = client.get("/portfolio/charges").json()
-    assert out["status"] == "ESTIMATED" and out["confidence"] == "UNVERIFIED_RATES" and out["rates_verified_on"] is None
-    assert "not verified" in out["confidence_text"] and any("DP charges are not included" in a for a in out["assumptions"])
+    assert out["status"] == "ESTIMATED" and out["confidence"] == "VERIFIED_RATES" and out["rates_verified_on"] == "3 Dec 2026"
+    assert "verified on 3 Dec 2026" in out["confidence_text"] and any("DP charge per ISIN per sell day is included" in a for a in out["assumptions"])
     assert (out["trades_estimated"], out["trades_provided"], out["trades_without_rates"]) == (2, 0, 0)
     t = out["totals"]
     assert t["total_display"].startswith("₹") and t["stt_display"].startswith("₹")

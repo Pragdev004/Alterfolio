@@ -61,16 +61,18 @@ def test_rates_must_be_finite_non_negative_decimals():
         ChargeRates(**{**RATES.__dict__, "exchange_txn_pct": ((Exchange.NSE, D(1)), (Exchange.NSE, D(2)))})
 
 
-def test_the_shipped_file_loads_and_is_unverified():
+def test_the_shipped_file_loads_with_the_owner_verified_rates():
     cfg = load_charges_config(Path(__file__).resolve().parents[1] / "config" / "statutory_charges.toml")
-    assert cfg.verified_on is None and len(cfg.periods) == 1 and cfg.dp_included is False
+    assert cfg.verified_on == date(2026, 12, 3) and len(cfg.periods) == 1 and cfg.dp_included is True
+    (p,) = cfg.periods
+    assert p.dp_sell_per_isin_day == D("15.34") and p.exchange_rate(Exchange.NSE) == D("0.00307") and p.exchange_rate(Exchange.BSE) == D("0.00375")
 
 
 def test_loader_is_strict(tmp_path):
     assert load_charges_config(tmp_path / "missing.toml") is None
     good = open(Path(__file__).resolve().parents[1] / "config" / "statutory_charges.toml", encoding="utf-8").read()
     p = tmp_path / "c.toml"
-    p.write_text(good.replace('verified_on = ""', 'verified_on = "2026-12-01"'), encoding="utf-8")
+    p.write_text(good.replace('verified_on = "2026-12-03"', 'verified_on = "2026-12-01"'), encoding="utf-8")
     assert load_charges_config(p).verified_on == date(2026, 12, 1)
     for bad in (good.replace('stt_buy_pct = "0.1"', "stt_buy_pct = 0.1"), good.replace('gst_pct = "18"', 'gst_pct = "x"'),
                 good + '\n[[period]]\neffective_from = "2020-07-01"\n', good.replace('brokerage_pct = "0"\n', "")):

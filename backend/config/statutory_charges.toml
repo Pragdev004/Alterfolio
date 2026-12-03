@@ -7,8 +7,8 @@
 # Each *_pct is a percentage of turnover (0.1 = 0.1%). A period applies from effective_from until the next period begins; a trade
 # dated before the first period has no rates and its charges are reported as unavailable. Quote every number as a string.
 # dp_sell_per_isin_day: flat amount (taxes included) charged once per ISIN per sell day; "0" means NOT included (the output says so).
-verified_on = ""
-source = "owner to fill in: exchange circulars, SEBI, broker charge page"
+verified_on = "2026-12-03"
+source = "owner-supplied 2026-12-03 (Zerodha charge page rates); NSE 0.00307 = 0.00297 NSE + 0.0001 IPFT; DP 13 + 18% GST = 15.34; Claude did not independently verify"
 
 [[period]]
 effective_from = "2020-07-01"
@@ -18,6 +18,6 @@ stamp_buy_pct = "0.015"
 sebi_pct = "0.0001"
 gst_pct = "18"
 brokerage_pct = "0"
-exchange_txn_pct_nse = "0.00297"
+exchange_txn_pct_nse = "0.00307"
 exchange_txn_pct_bse = "0.00375"
-dp_sell_per_isin_day = "0"
+dp_sell_per_isin_day = "15.34"

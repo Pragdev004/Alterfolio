@@ -50,3 +50,6 @@ backend/harness_demo/
 
 # Reference data: fetched by backend/scripts/fetch_reference.py, never committed (014)
 backend/data/reference/
+
+# Private held-out analyst eval set (015): authored by the owner, never committed
+backend/evals/holdout.jsonl
