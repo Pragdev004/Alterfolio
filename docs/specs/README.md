@@ -24,7 +24,7 @@ the approved decisions live in `docs/plans/`, the product-level requirements in 
 | `013a-analysis-read-api.md` | Read-only analysis API (per trip, regime, bias), display strings, latest sealed as_of | Implemented, awaiting owner review |
 | `010-langgraph-analyst.md` | LangGraph analyst over structured quant output | Committed; spec status: UNREVIEWED BY OWNER |
 | `011-portfolio-analysis-wiring.md` | Portfolio analysis service, `POST /api/analyst/ask`, offline demo | Committed; spec status: UNREVIEWED BY OWNER |
-| `014-data-gaps-corporate-actions.md` | Nifty 50 baseline, corporate-action fold, reference-data path, declared units | Plan only (`docs/plans/014*.md`); spec stub, no code yet |
+| `014-data-gaps-corporate-actions.md` | Nifty 50 baseline, corporate-action fold, reference-data path, declared units | Partial: fetch script, Nifty 50 snapshot loader, split/bonus fold committed; declared units pending |
 
 Not yet delivered: Feature 002 final review (docs sweep, live-PostgreSQL verification). Features 005-008: see their rows.
 Post-fix results, 2026-10-16 (recorded, not rerun when this note was written): portable full suite 2,057 passed,

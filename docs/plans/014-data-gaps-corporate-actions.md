@@ -33,6 +33,10 @@ No code before owner approval of this file.
 5. Declared units (D5): quant type, presenter, schema, display.
 Each step: focused tests, full suite green, one conventional commit. Never push.
 
+## As-built deviations
+- Tests write their own CSVs, so no fixture was added. Ledger actions live in `config/ledger_corporate_actions.toml`, not the
+  review register. See `docs/specs/014*.md`.
+
 ## Risks
 - Step 5 changes a quant result shape; approved tests are never edited to pass. Stop and ask instead.
 - Step 4 touches the holdings fold used by the import validator; the oversell and order-independence tests must stay green.
