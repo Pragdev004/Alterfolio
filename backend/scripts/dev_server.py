@@ -76,4 +76,16 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8000
     args = [a for a in args if a != str(port)]
-    uvicorn.run(scenario_app(args[0] if args else "full"), host="127.0.0.1", port=port, log_level="warning")
+    app = scenario_app(args[0] if args else "full")
+    import asyncio
+
+    lock = asyncio.Lock()
+
+    @app.middleware("http")
+    async def one_at_a_time(request, call_next):
+        """The synthetic world shares ONE in-memory SQLite connection (PostgreSQL gives each request its own), so overlapping requests
+        collide with "cannot start a transaction within a transaction". Dev-only: requests are served one at a time."""
+        async with lock:
+            return await call_next(request)
+
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

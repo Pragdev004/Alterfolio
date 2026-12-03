@@ -31,7 +31,7 @@ function ValuedRow({ h }: { h: SummaryHolding }) {
         <span className="l">P&amp;L </span>{h.unrealized_pnl_display}
       </td>
       <td role="cell" className="note">
-        {notes.map((n) => <span key={n} className="reason">{n} </span>)}
+        {notes.map((n, i) => <span key={`${i}-${n}`} className="reason">{n} </span>)}
       </td>
     </tr>
   );

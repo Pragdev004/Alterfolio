@@ -12,7 +12,8 @@
     "gen:openapi": "cd ../backend && python scripts/dump_openapi.py ../frontend/openapi.json",
     "gen:types": "node scripts/gen-types.mjs",
     "check:types": "node scripts/gen-types.mjs --check",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/source-sans-3": "^5.3.1",

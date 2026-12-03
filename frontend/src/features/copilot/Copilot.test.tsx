@@ -174,4 +174,15 @@ describe("Breakdown tab", () => {
     expect(within(out).getByText("₹100")).toBeInTheDocument();
     expect(sent).toEqual({ kind: "holding", isin: "INE002A01018" });
   });
+
+  it("a date range or cashflow cannot be requested until both dates are given", async () => {
+    await openDrawer("Breakdown");
+    await userEvent.selectOptions(screen.getByLabelText("What to break down"), "cashflow");
+    const go = screen.getByRole("button", { name: "Show breakdown" });
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("From"), "2026-01-01");
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("To"), "2026-11-30");
+    expect(go).toBeEnabled();
+  });
 });

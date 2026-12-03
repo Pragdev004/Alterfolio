@@ -61,7 +61,9 @@ def list_ollama_models(base_url: str, *, client: "httpx.Client | None" = None, t
     """Model names an Ollama server reports at `GET /api/tags`, or None when it is not reachable or answers oddly. Never raises:
     detection is a convenience, and "not found" is an ordinary answer."""
     try:
-        own = client or httpx.Client(timeout=timeout_seconds)
+        # A local server answers at once, so the connect step is capped at one second: `localhost` may resolve to IPv6 and IPv4, and each address
+        # that refuses would otherwise wait out the whole timeout (4 s on Windows with nothing running).
+        own = client or httpx.Client(timeout=httpx.Timeout(timeout_seconds, connect=1))
         try:
             response = own.get(base_url.rstrip("/") + "/api/tags")
             response.raise_for_status()

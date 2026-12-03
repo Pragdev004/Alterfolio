@@ -23,7 +23,7 @@ export function BreakdownTab() {
     e.preventDefault();
     const body: BreakdownIn = { kind };
     if (kind === "holding") body.isin = isin.trim();
-    if (kind === "date_range" || kind === "cashflow") { if (from) body.from_date = from; if (to) body.to_date = to; }
+    if (kind === "date_range" || kind === "cashflow") { body.from_date = from; body.to_date = to; }
     if (kind === "batch") body.batch_id = batch.trim();
     run.mutate(body);
   };
@@ -44,9 +44,10 @@ export function BreakdownTab() {
           <p>
             <label htmlFor="bd-from"><span className="k-label">From</span></label> <input id="bd-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />{" "}
             <label htmlFor="bd-to"><span className="k-label">To</span></label> <input id="bd-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <small> Both dates are required.</small>
           </p>
         )}
-        <p><button type="submit" className="btn" disabled={run.isPending || (kind === "holding" && !isin.trim()) || (kind === "batch" && !batch.trim())}>Show breakdown</button></p>
+        <p><button type="submit" className="btn" disabled={run.isPending || (kind === "holding" && !isin.trim()) || (kind === "batch" && !batch.trim()) || ((kind === "date_range" || kind === "cashflow") && !(from && to))}>Show breakdown</button></p>
       </form>
       {run.isError && <ErrorState error={run.error} />}
       {out && (
