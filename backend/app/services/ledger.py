@@ -33,7 +33,7 @@ from app.services.errors import (
     OversellError,
     TradeNotFoundError,
 )
-from app.services.holdings import Holding, LedgerEntry, find_oversell, fold_holdings
+from app.services.holdings import Holding, LedgerEntry, fold_holdings, unmatched_by_group
 
 _MAX_INTEGER_DIGITS = 14  # NUMERIC(20, 6)
 _LOCK_NOT_AVAILABLE = "55P03"  # PostgreSQL sqlstate for FOR UPDATE NOWAIT on a row another transaction holds
@@ -209,6 +209,7 @@ def _to_entry(trade: Trade) -> LedgerEntry:
         isin=trade.isin,
         name=trade.name,
         charges_provided=trade.charges_provided,
+        broker_trade_id=trade.broker_trade_id,
     )
 
 
@@ -252,7 +253,8 @@ class LedgerService:
         if as_of is not None and (as_of.tzinfo is None or as_of.utcoffset() is None):
             raise InvalidTradeError("as_of must be timezone-aware")
         entries = [_to_entry(t) for t in self._repo.list_effective(user_id=user_id)]
-        return fold_holdings(entries, as_of=as_of, corporate_actions=self.corporate_actions)
+        # Tolerant read (Feature 016): an imported sell with no buy yet is kept and flagged, never a failed read.
+        return fold_holdings(entries, as_of=as_of, corporate_actions=self.corporate_actions, strict=False)
 
     def effective_trade_count(self, *, user_id: UUID) -> int:
         """Effective trades: EXECUTED rows that are not superseded (the set holdings are folded from)."""
@@ -387,12 +389,17 @@ class LedgerService:
         rows = self._repo.list_effective_for_isins(user_id=user_id, isins=isins) if isins else []
         if legacy:  # NULL-ISIN rows only: ISIN rows were loaded by ISIN above and group under their own key
             rows += [t for t in self._repo.list_effective(user_id=user_id, instruments=legacy) if t.isin is None]
-        rows = [t for t in rows if replaced is None or t.id != replaced.id]
         key_of = {t.id: HoldingKey.of(t.isin, t.symbol, t.exchange) for t in rows}
-        entries = [_to_entry(t) for t in rows]
+        # Before: the ledger as it is. After: with the candidate in place of the replaced row. Only NEW unmatched quantity is
+        # refused (a typed trade is a deliberate act); unmatched imports already stored must not block the ISIN (Feature 016).
+        before = unmatched_by_group([_to_entry(t) for t in rows], group_key=lambda e: key_of[e.id],
+                                    corporate_actions=self.corporate_actions)
+        after_rows = [t for t in rows if replaced is None or t.id != replaced.id]
+        entries = [_to_entry(t) for t in after_rows]
         if candidate.status is TradeStatus.EXECUTED:
             key_of[candidate.id] = HoldingKey.of(candidate.isin, candidate.symbol, candidate.exchange)
             entries.append(_to_entry(candidate))
-        over = find_oversell(entries, group_key=lambda e: key_of[e.id], corporate_actions=self.corporate_actions)
-        if over is not None:
-            raise OversellError(over.instrument, over.entry_id, over.held, over.requested)
+        after = unmatched_by_group(entries, group_key=lambda e: key_of[e.id], corporate_actions=self.corporate_actions)
+        for key, (qty, first) in after.items():
+            if qty > before.get(key, (Decimal(0), None))[0]:
+                raise OversellError(first.instrument, first.entry_id, first.held, first.requested)

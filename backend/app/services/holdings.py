@@ -29,6 +29,7 @@ class LedgerEntry:
     isin: str | None = None  # NULL only on legacy rows; the holding key is the ISIN, else (symbol, exchange)
     name: str | None = None
     charges_provided: bool = True  # False: the stored 0 fees/taxes are unknown (imported rows)
+    broker_trade_id: str | None = None  # orders same-instant imported rows by content, never by upload order (Feature 016)
 
 
 def holding_key(entry: LedgerEntry) -> HoldingKey:
@@ -54,12 +55,16 @@ class Holding:
 
 @dataclass(frozen=True)
 class RealizedPnl:
-    """Realized result of a holding's sells: net proceeds are after sell-side fees and taxes."""
+    """Realized result of a holding's sells: net proceeds are after sell-side fees and taxes.
+
+    When `unmatched_quantity` > 0 some sold shares have no buy in the ledger: their cost is unknown, so `realized_pnl` is None
+    (never a matched-only figure shown as the whole). Proceeds and cost cover the matched part only."""
 
     key: HoldingKey
     net_sale_proceeds: Decimal
     cost_of_sold: Decimal
-    realized_pnl: Decimal
+    realized_pnl: Decimal | None
+    unmatched_quantity: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -77,7 +82,8 @@ class Oversell:
 
 
 class _State:
-    __slots__ = ("quantity", "cost", "net_proceeds", "cost_sold", "sold", "listings", "name", "complete")
+    __slots__ = ("quantity", "cost", "net_proceeds", "cost_sold", "sold", "listings", "name", "complete", "unmatched",
+                 "first_unmatched")
 
     def __init__(self) -> None:
         self.quantity = _ZERO
@@ -88,6 +94,8 @@ class _State:
         self.listings: set[Instrument] = set()
         self.name: str | None = None
         self.complete = True  # no BUY with unknown charges in the current position epoch
+        self.unmatched = _ZERO  # sold shares with no buy in the ledger (tolerant fold only)
+        self.first_unmatched: "Oversell | None" = None
 
 
 def _within_range(*values: Decimal) -> None:
@@ -101,12 +109,18 @@ def _side_rank(side: TradeSide) -> int:
     return 0 if side is TradeSide.BUY else 1
 
 
+def _order_key(e: LedgerEntry) -> tuple:
+    """A pure function of trade content (Feature 016): the order never depends on upload order. recorded_at and id only
+    break ties between rows that are identical in every content field."""
+    bid = e.broker_trade_id
+    numeric = bid is not None and bid.isdigit()
+    return (e.trade_timestamp, _side_rank(e.side), 0 if bid is not None else 1, e.instrument.exchange.value,
+            int(bid) if numeric else 0, bid or "", e.recorded_at, e.id)
+
+
 def canonical_order(entries: list[LedgerEntry]) -> list[LedgerEntry]:
-    """Deterministic order: timestamp, BUY before SELL, recorded_at, id."""
-    return sorted(
-        entries,
-        key=lambda e: (e.trade_timestamp, _side_rank(e.side), e.recorded_at, e.id),
-    )
+    """Deterministic order: timestamp, BUY before SELL, imported before manual, exchange, broker trade id, recorded_at, id."""
+    return sorted(entries, key=_order_key)
 
 
 def _apply_action(states: dict, action: CorporateAction) -> None:
@@ -123,7 +137,7 @@ def _apply_action(states: dict, action: CorporateAction) -> None:
 
 def _fold(
     entries: list[LedgerEntry], group_key: Callable[[LedgerEntry], Hashable] | None = None,
-    corporate_actions: tuple[CorporateAction, ...] = (),
+    corporate_actions: tuple[CorporateAction, ...] = (), strict: bool = True,
 ) -> tuple[Oversell | None, dict]:
     """Fold in canonical order. BUY fees and taxes join the cost; SELL fees and taxes reduce net proceeds only.
 
@@ -149,7 +163,23 @@ def _fold(
             _within_range(st.quantity, st.cost)
             continue
         if e.quantity > st.quantity:
-            return Oversell(e.instrument, e.id, st.quantity, e.quantity), states
+            if strict:
+                return Oversell(e.instrument, e.id, st.quantity, e.quantity), states
+            # Tolerant (Feature 016): match what is held, the rest has unknown cost. The position ends at 0, never negative;
+            # a later buy never funds this sell retroactively.
+            matched = st.quantity
+            st.unmatched = ctx.add(st.unmatched, ctx.subtract(e.quantity, matched))
+            if st.first_unmatched is None:
+                st.first_unmatched = Oversell(e.instrument, e.id, matched, e.quantity)
+            share = ctx.divide(matched, e.quantity) if matched > _ZERO else _ZERO
+            st.net_proceeds = ctx.add(st.net_proceeds, ctx.multiply(ctx.subtract(gross, charges), share))
+            st.cost_sold = ctx.add(st.cost_sold, st.cost)
+            st.quantity = _ZERO
+            st.cost = _ZERO
+            st.complete = True
+            st.sold = True
+            _within_range(st.net_proceeds, st.cost_sold)
+            continue
         if e.quantity == st.quantity:
             cost_sold = st.cost  # exact full exit, no dust
             st.quantity = _ZERO
@@ -176,14 +206,25 @@ def find_oversell(
     return _fold(entries, group_key, corporate_actions)[0]
 
 
+def unmatched_by_group(
+    entries: list[LedgerEntry], *, group_key: Callable[[LedgerEntry], Hashable] | None = None,
+    corporate_actions: tuple[CorporateAction, ...] = (),
+) -> dict[Hashable, tuple[Decimal, Oversell | None]]:
+    """Tolerant fold: per group, (total unmatched sold quantity, the first sell that went unmatched). Groups with none are
+    omitted. A strict caller that must not make the ledger worse compares this before and after its change."""
+    states = _fold(entries, group_key, corporate_actions, strict=False)[1]
+    return {k: (st.unmatched, st.first_unmatched) for k, st in states.items() if st.unmatched > _ZERO}
+
+
 def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None,
-                corporate_actions: tuple[CorporateAction, ...] = ()) -> LedgerSummary:
+                corporate_actions: tuple[CorporateAction, ...] = (), strict: bool = True) -> LedgerSummary:
+    """`strict=False` is the read path (Feature 016): an unmatched sell is tolerated and flagged on the realized row."""
     if as_of is not None:
         if as_of.tzinfo is None or as_of.utcoffset() is None:
             raise ValueError("as_of must be timezone-aware")
         entries = [e for e in entries if e.trade_timestamp <= as_of]
         corporate_actions = tuple(a for a in corporate_actions if a.effective_from <= as_of)  # point-in-time
-    oversell, states = _fold(entries, None, corporate_actions)
+    oversell, states = _fold(entries, None, corporate_actions, strict)
     if oversell is not None:
         raise OversellError(oversell.instrument, oversell.entry_id, oversell.held, oversell.requested)
 
@@ -208,7 +249,8 @@ def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None,
             key=key,
             net_sale_proceeds=st.net_proceeds,
             cost_of_sold=st.cost_sold,
-            realized_pnl=MONEY_CONTEXT.subtract(st.net_proceeds, st.cost_sold),
+            realized_pnl=None if st.unmatched > _ZERO else MONEY_CONTEXT.subtract(st.net_proceeds, st.cost_sold),
+            unmatched_quantity=st.unmatched,
         )
         for key, st in states.items()
         if st.sold
@@ -217,5 +259,5 @@ def fold_ledger(entries: list[LedgerEntry], as_of: datetime | None = None,
 
 
 def fold_holdings(entries: list[LedgerEntry], as_of: datetime | None = None,
-                  corporate_actions: tuple[CorporateAction, ...] = ()) -> list[Holding]:
-    return fold_ledger(entries, as_of, corporate_actions).holdings
+                  corporate_actions: tuple[CorporateAction, ...] = (), strict: bool = True) -> list[Holding]:
+    return fold_ledger(entries, as_of, corporate_actions, strict).holdings

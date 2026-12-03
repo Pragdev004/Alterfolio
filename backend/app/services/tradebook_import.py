@@ -91,7 +91,7 @@ def _entry(trade: Trade) -> LedgerEntry:
     return LedgerEntry(
         id=trade.id, instrument=Instrument(trade.symbol, trade.exchange), side=trade.side, quantity=trade.quantity,
         price_per_unit=trade.price_per_unit, brokerage_fee=trade.brokerage_fee, taxes=trade.taxes,
-        trade_timestamp=trade.trade_timestamp, recorded_at=trade.recorded_at,
+        trade_timestamp=trade.trade_timestamp, recorded_at=trade.recorded_at, broker_trade_id=trade.broker_trade_id,
     )
 
 
