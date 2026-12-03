@@ -360,6 +360,25 @@ export interface components {
             /** Trip Ids */
             trip_ids: string[];
         };
+        /** CoverageOut */
+        CoverageOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** From Display */
+            from_display: string;
+            /** Text */
+            text?: string | null;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** To Display */
+            to_display: string;
+        };
         /**
          * Currency
          * @enum {string}
@@ -535,6 +554,18 @@ export interface components {
         ImportStatusOut: {
             /** Batches */
             batches: components["schemas"]["ImportBatchOut"][];
+            /**
+             * Coverage
+             * @default []
+             */
+            coverage: components["schemas"]["CoverageOut"][];
+            /** Gap Text */
+            gap_text?: string | null;
+            /**
+             * Gaps
+             * @default []
+             */
+            gaps: components["schemas"]["CoverageOut"][];
             /** Rejected Rows Total */
             rejected_rows_total: number;
             /** Warning */
@@ -1414,7 +1445,9 @@ export interface operations {
     };
     import_status_imports_status_get: {
         parameters: {
-            query?: never;
+            query?: {
+                as_of?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1428,6 +1461,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

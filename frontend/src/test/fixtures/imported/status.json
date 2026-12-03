@@ -5,13 +5,24 @@
    "created_at_display": "1 Dec 2026, 15:30 IST",
    "duplicates": 0,
    "file_name": "sept.csv",
-   "import_batch_id": "460a2479-ddc2-4db8-a84b-4a896281214d",
+   "import_batch_id": "686a184c-3934-4296-bdd5-89facf93d28a",
    "imported": 2,
    "rejected_total": 1,
    "superseded": false,
    "total_rows": 3
   }
  ],
+ "coverage": [
+  {
+   "from_date": "2026-09-01",
+   "from_display": "1 Sep 2026",
+   "text": null,
+   "to_date": "2026-09-02",
+   "to_display": "2 Sep 2026"
+  }
+ ],
+ "gap_text": null,
+ "gaps": [],
  "rejected_rows_total": 1,
  "warning": "1 row was rejected at import; figures may be wrong"
 }

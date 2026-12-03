@@ -295,7 +295,7 @@ def test_the_route_streams_through_the_reader_and_never_uses_uploadfile():
 
 def test_status_with_no_uploads_has_no_warning(client):
     out = client.get("/imports/status").json()
-    assert out == {"batches": [], "rejected_rows_total": 0, "warning": None}
+    assert out == {"batches": [], "rejected_rows_total": 0, "warning": None, "coverage": [], "gaps": [], "gap_text": None}  # 016 adds coverage
 
 
 def test_status_counts_rejected_rows_and_words_the_warning(client):

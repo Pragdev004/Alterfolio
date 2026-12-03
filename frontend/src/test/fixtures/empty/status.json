@@ -1,5 +1,8 @@
 {
  "batches": [],
+ "coverage": [],
+ "gap_text": null,
+ "gaps": [],
  "rejected_rows_total": 0,
  "warning": null
 }

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -31,9 +31,10 @@ class ImportBatchRepository:
         ).one_or_none()
 
     def update_counts(
-        self, *, user_id: UUID, batch_id: UUID, total_rows: int, imported: int, duplicates: int, rejected_total: int
+        self, *, user_id: UUID, batch_id: UUID, total_rows: int, imported: int, duplicates: int, rejected_total: int,
+        covered_from: date | None = None, covered_to: date | None = None,
     ) -> ImportBatch:
-        """Set the four counters of the user's own batch; another user's or an unknown batch raises LookupError."""
+        """Set the counters and the coverage dates of the user's own batch; another user's or an unknown batch raises LookupError."""
         batch = self.get(user_id=user_id, batch_id=batch_id)
         if batch is None:
             raise LookupError("import batch not found for this user")
@@ -41,6 +42,8 @@ class ImportBatchRepository:
         batch.imported = imported
         batch.duplicates = duplicates
         batch.rejected_total = rejected_total
+        batch.covered_from = covered_from
+        batch.covered_to = covered_to
         self._session.flush()
         return batch
 

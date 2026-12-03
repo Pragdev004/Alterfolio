@@ -100,6 +100,22 @@ describe("Upload", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  it("previous uploads show what the uploads cover and each gap as the server's sentence", async () => {
+    serve("imported");
+    const gap = "No uploaded tradebook has trades dated between 10 Jan 2025 and 2 Mar 2025.";
+    const base = scenarios.imported.status!;
+    server.use(http.get("*/imports/status", () => HttpResponse.json({
+      ...base,
+      coverage: [{ from_date: "2025-01-05", to_date: "2025-01-09", from_display: "5 Jan 2025", to_display: "9 Jan 2025", text: null },
+        { from_date: "2025-03-03", to_date: "2025-03-07", from_display: "3 Mar 2025", to_display: "7 Mar 2025", text: null }],
+      gaps: [{ from_date: "2025-01-10", to_date: "2025-03-02", from_display: "10 Jan 2025", to_display: "2 Mar 2025", text: gap }],
+    })));
+    renderApp("/upload");
+    expect(await screen.findByText(/Your uploads cover 5 Jan 2025 to 9 Jan 2025; 3 Mar 2025 to 7 Mar 2025\./)).toBeInTheDocument();
+    expect(screen.getByText(gap)).toBeInTheDocument();
+    expect(screen.getByText(/upload the original file again to recover them/)).toBeInTheDocument();
+  });
+
   it("a file the server cannot read shows its message and keeps the file selected", async () => {
     serveImport("invalid");
     renderApp("/upload");

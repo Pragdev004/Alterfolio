@@ -104,6 +104,16 @@ describe("Holdings", () => {
     expect(within(warning).getByRole("link", { name: "See the upload results" })).toHaveAttribute("href", "/upload#previous");
   });
 
+  it("a gap between uploads shows the server's sentence beside the figures and links to the coverage", async () => {
+    serve("imported");
+    const text = "No uploaded tradebook has trades dated between 10 Jan 2025 and 2 Mar 2025. Figures that depend on those dates may be incomplete.";
+    server.use(http.get("*/imports/status", () => HttpResponse.json({ batches: [], rejected_rows_total: 0, warning: null, coverage: [], gaps: [], gap_text: text })));
+    renderApp("/holdings");
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent(text);
+    expect(within(note).getByRole("link", { name: "See what your uploads cover" })).toHaveAttribute("href", "/upload#previous");
+  });
+
   it("no warning when nothing was rejected", async () => {
     serve("valued");
     renderApp("/holdings");

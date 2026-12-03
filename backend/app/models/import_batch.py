@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Date, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.column_types import UTCDateTime
@@ -26,6 +26,9 @@ class ImportBatch(Base):
     duplicates: Mapped[int] = mapped_column()
     rejected_total: Mapped[int] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    # First and last trade date (IST) among ALL valid rows of the upload, duplicates included; NULL when it had none (016)
+    covered_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    covered_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("user_id", "id", name="uq_import_batches_user_id_id"),

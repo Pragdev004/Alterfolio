@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -5,10 +6,16 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user_id, get_import_service
 from app.api.uploads import read_tradebook_upload
-from app.schemas.imports import ImportBatchOut, ImportResultOut, ImportStatusOut, RejectedRowOut
+from app.domain.display import format_date
+from app.schemas.imports import CoverageOut, ImportBatchOut, ImportResultOut, ImportStatusOut, RejectedRowOut
+from app.services.import_coverage import DateRange, find_gaps, gap_text, gap_warning
 from app.services.tradebook_import import TradebookImportService
 
 router = APIRouter(prefix="/imports")
+
+
+def _range(r: DateRange, text: str | None = None) -> CoverageOut:
+    return CoverageOut(from_date=r.start, to_date=r.end, from_display=format_date(r.start), to_display=format_date(r.end), text=text)
 
 
 @router.post("/tradebook", status_code=201, response_model=ImportResultOut)
@@ -44,12 +51,15 @@ async def import_tradebook(
 
 @router.get("/status", response_model=ImportStatusOut)
 def import_status(
+    as_of: date | None = None,
     user_id: UUID = Depends(get_current_user_id),
     importer: TradebookImportService = Depends(get_import_service),
 ):
     """Past uploads and the rejected-row warning shown on Holdings and Trips."""
     status = importer.status(user_id=user_id)
     n = status.rejected_rows_total
+    merged = list(status.coverage)
+    gaps = find_gaps(merged, as_of)  # dates after `as_of` are ignored: no hindsight
     return ImportStatusOut(
         batches=[
             ImportBatchOut(
@@ -61,4 +71,7 @@ def import_status(
         ],
         rejected_rows_total=n,
         warning=None if n == 0 else f"{n} {'row was' if n == 1 else 'rows were'} rejected at import; figures may be wrong",
+        coverage=[_range(r) for r in merged],
+        gaps=[_range(g, gap_text(g)) for g in gaps],
+        gap_text=gap_warning(gaps),
     )

@@ -25,7 +25,9 @@ from app.repositories.import_batch_repository import ImportBatchRepository
 from app.repositories.trade_repository import TradeRepository
 from app.models.import_batch import ImportBatch
 from app.domain.numeric import MAX_AMOUNT
+from app.domain.timezones import IST
 from app.services.holdings import LedgerEntry, unmatched_sell_count
+from app.services.import_coverage import DateRange, merge_ranges
 from app.services.ledger import LedgerService
 from app.services.tradebook_parser import BROKER, ParsedTradeRow, RowRejection, parse_tradebook
 
@@ -45,6 +47,7 @@ class BatchSummary:
 class ImportStatus:
     batches: tuple[BatchSummary, ...]  # newest first
     rejected_rows_total: int  # rejected rows of the newest batch of each distinct file
+    coverage: tuple[DateRange, ...] = ()  # merged first..last trade dates of every upload (016)
 
 
 @dataclass(frozen=True)
@@ -142,7 +145,9 @@ class TradebookImportService:
             if not superseded:
                 total += batch.rejected_total
             out.append(BatchSummary(batch, superseded))
-        return ImportStatus(tuple(out), total)
+        ranges = [DateRange(b.batch.covered_from, b.batch.covered_to) for b in out
+                  if b.batch.covered_from is not None and b.batch.covered_to is not None]
+        return ImportStatus(tuple(out), total, tuple(merge_ranges(ranges)))
 
     def import_tradebook(self, *, user_id: UUID, file_name: str, content: bytes) -> ImportResult:
         """Import one upload. File-level problems raise InvalidImportFileError before anything is written;
@@ -164,9 +169,11 @@ class TradebookImportService:
             rejected_total = len(parsed.rejections) + len(counts.rejections)
             if counts.imported + counts.duplicates + rejected_total != parsed.total_rows:
                 raise RuntimeError("import counters do not add up to total_rows")
+            days = [r.trade_timestamp.astimezone(IST).date() for r in parsed.rows]  # ALL valid rows, duplicates included
             self._batches.update_counts(
                 user_id=user_id, batch_id=batch_id, total_rows=parsed.total_rows, imported=counts.imported,
                 duplicates=counts.duplicates, rejected_total=rejected_total,
+                covered_from=min(days, default=None), covered_to=max(days, default=None),
             )
             self._session.commit()
         except BaseException:

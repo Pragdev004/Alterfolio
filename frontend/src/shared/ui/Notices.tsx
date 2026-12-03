@@ -6,11 +6,21 @@ import { useImportStatus } from "../api/queries";
 export function RejectedRowsWarning() {
   const status = useImportStatus();
   const warning = status.data?.warning;
-  if (!warning) return null;
+  const gap = status.data?.gap_text;
+  if (!warning && !gap) return null;
   return (
-    <p className="warn" role="alert">
-      <strong>{warning}.</strong> <Link to={{ pathname: "/upload", hash: "previous" }}>See the upload results</Link>
-    </p>
+    <>
+      {warning && (
+        <p className="warn" role="alert">
+          <strong>{warning}.</strong> <Link to={{ pathname: "/upload", hash: "previous" }}>See the upload results</Link>
+        </p>
+      )}
+      {gap && (
+        <p className="warn" role="note">
+          <strong>{gap}</strong> <Link to={{ pathname: "/upload", hash: "previous" }}>See what your uploads cover</Link>
+        </p>
+      )}
+    </>
   );
 }
 

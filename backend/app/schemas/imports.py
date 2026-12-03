@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from pydantic import BaseModel, model_validator
@@ -45,9 +46,20 @@ class ImportBatchOut(WithDisplay):
     superseded: bool  # a newer upload of the same file exists
 
 
+class CoverageOut(BaseModel):
+    from_date: date
+    to_date: date
+    from_display: str
+    to_display: str
+    text: str | None = None  # gaps only: the server-built sentence
+
+
 class ImportStatusOut(BaseModel):
     """What the ledger knows about past uploads. Rejected rows are not stored, only counted (the row list exists at upload time)."""
 
     batches: list[ImportBatchOut]
     rejected_rows_total: int
     warning: str | None  # "N rows were rejected at import; figures may be wrong", or None when nothing was rejected
+    coverage: list[CoverageOut] = []  # first..last trade date of the uploads, merged (016)
+    gaps: list[CoverageOut] = []  # spans between merged ranges; a quiet stretch looks like a gap, so this is a warning
+    gap_text: str | None = None  # the sentence for the Holdings and Trips banners

@@ -364,6 +364,47 @@
     "title": "BlockOut",
     "type": "object"
    },
+   "CoverageOut": {
+    "properties": {
+     "from_date": {
+      "format": "date",
+      "title": "From Date",
+      "type": "string"
+     },
+     "from_display": {
+      "title": "From Display",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "to_date": {
+      "format": "date",
+      "title": "To Date",
+      "type": "string"
+     },
+     "to_display": {
+      "title": "To Display",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_date",
+     "to_date",
+     "from_display",
+     "to_display"
+    ],
+    "title": "CoverageOut",
+    "type": "object"
+   },
    "Currency": {
     "enum": [
      "INR"
@@ -846,6 +887,33 @@
        "$ref": "#/components/schemas/ImportBatchOut"
       },
       "title": "Batches",
+      "type": "array"
+     },
+     "coverage": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CoverageOut"
+      },
+      "title": "Coverage",
+      "type": "array"
+     },
+     "gap_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap Text"
+     },
+     "gaps": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CoverageOut"
+      },
+      "title": "Gaps",
       "type": "array"
      },
      "rejected_rows_total": {
@@ -3530,6 +3598,25 @@
    "get": {
     "description": "Past uploads and the rejected-row warning shown on Holdings and Trips.",
     "operationId": "import_status_imports_status_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -3540,6 +3627,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "Import Status"

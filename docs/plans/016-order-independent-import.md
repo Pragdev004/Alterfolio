@@ -28,6 +28,12 @@ partly matched sell makes realized P&L Unavailable; Upload note that old-rule re
 6. Copy: remove "oldest first" (spec section 9), Upload lede and note, `errors.ts`, CLAUDE.md, specs; grep test.
 7. Property test over upload permutations, owner repro, resolution, idempotence, 10,000-trade fold budget (100 ms).
 
+## As-built deviations
+- Migration is `0004` (head was 0003). Coverage backfill runs in Python (IST dates), skipped in offline `--sql` mode.
+- Analyses do not use coverage, so the cache key stays `(user, as_of, ledger_version)`; no `coverage_version`.
+- Unmatched reason text names the quantity but not the "before <date>" coverage start (needs coverage inside the analysis).
+- Banner on Holdings, Trips, Trip detail and Costs comes from the existing `RejectedRowsWarning` component.
+
 ## Risks
 - Approved tests that assert `oversell` at import, or `quarantined_isins`, are superseded by owner decision. Each edit is limited to
   those assertions and listed in the commit message; nothing else is weakened.

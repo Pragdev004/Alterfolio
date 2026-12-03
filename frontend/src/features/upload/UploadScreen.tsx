@@ -101,6 +101,12 @@ function PreviousUploads() {
           ))}
         </tbody>
       </table>
+      {(status.data?.coverage ?? []).length > 0 && (
+        <p className="strip-note">
+          Your uploads cover {(status.data?.coverage ?? []).map((c) => `${c.from_display} to ${c.to_display}`).join("; ")}.
+        </p>
+      )}
+      {(status.data?.gaps ?? []).map((g) => <p key={g.from_date} className="warn" role="note">{g.text}</p>)}
     </section>
   );
 }
