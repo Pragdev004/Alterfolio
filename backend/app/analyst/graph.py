@@ -11,6 +11,7 @@ from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
 
+from app.analyst.advice_guard import prediction_errors
 from app.analyst.classify import DOCS_ONLY, classify
 from app.analyst.harness import (BULLET_CHARS, MAX_BULLETS, OUT_OF_SCOPE_TEXT, PLAN_ESTIMATE, fallback_note, fill,
                                  is_ambiguous, parse_plan, select_passages, style_errors)
@@ -153,6 +154,7 @@ def build_graph(llm: AnalystLLM, tools: QuantTools | None, retriever: Retriever 
         errors += check(draft, state["facts"], state["passages"], state["as_of"], render)
         errors += semantic_errors(raw, draft.text, state["facts"])
         errors += style_errors(draft.text)
+        errors += prediction_errors(draft.text)
         if not draft.text.strip():
             errors.append("the draft text is empty")
         return {"draft": draft, "errors": tuple(errors)}
