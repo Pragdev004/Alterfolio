@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { UploadSimple } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 import { useImportStatus, useImportTradebook } from "../../shared/api/queries";
 import type { ImportResult } from "../../shared/api/types";
+import { Pill } from "../../shared/ui/bento";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { ErrorState } from "../../shared/ui/States";
 
@@ -84,7 +86,7 @@ function PreviousUploads() {
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">File</th><th role="columnheader" scope="col">Uploaded</th><th role="columnheader" scope="col" className="n">Rows</th>
-            <th role="columnheader" scope="col" className="n">Imported</th><th role="columnheader" scope="col" className="n">Already imported</th><th role="columnheader" scope="col" className="n">Rejected</th>
+            <th role="columnheader" scope="col" className="n">Imported</th><th role="columnheader" scope="col" className="n">Already imported</th><th role="columnheader" scope="col" className="n">Rejected</th><th role="columnheader" scope="col">Status</th>
           </tr>
         </thead>
         <tbody role="rowgroup">
@@ -96,6 +98,13 @@ function PreviousUploads() {
               <td role="cell" className="n cell">{b.imported}</td>
               <td role="cell" className="n cell">{b.duplicates}</td>
               <td role="cell" className="n val">{b.rejected_total}{b.superseded && b.rejected_total > 0 ? " (replaced by a newer upload of this file)" : ""}</td>
+              <td role="cell" className="cell">
+                <span className="pill-row">
+                  <Pill tone="ok">Imported</Pill>
+                  {b.duplicates > 0 && <Pill tone="info">Duplicates skipped</Pill>}
+                  {b.rejected_total > 0 && <Pill tone="flag">Rejected</Pill>}
+                </span>
+              </td>
               <td role="cell" className="m-line">{b.created_at_display}<span className="sep">·</span>{b.imported} imported<span className="sep">·</span>{b.duplicates} already imported<span className="sep">·</span>{b.rejected_total} rejected</td>
             </tr>
           ))}
@@ -106,7 +115,12 @@ function PreviousUploads() {
           Your uploads cover {(status.data?.coverage ?? []).map((c) => `${c.from_display} to ${c.to_display}`).join("; ")}.
         </p>
       )}
-      {(status.data?.gaps ?? []).map((g) => <p key={g.from_date} className="warn" role="note">{g.text}</p>)}
+      {(status.data?.gaps ?? []).length > 0 && (
+        <details className="accordion">
+          <summary>{(status.data?.gaps ?? []).length} coverage {(status.data?.gaps ?? []).length === 1 ? "gap" : "gaps"}: date ranges no upload covers</summary>
+          <ul>{(status.data?.gaps ?? []).map((g) => <li key={g.from_date}>{g.text}</li>)}</ul>
+        </details>
+      )}
     </section>
   );
 }
@@ -114,6 +128,7 @@ function PreviousUploads() {
 export function UploadScreen() {
   const [file, setFile] = useState<File | null>(null);
   const [tooBig, setTooBig] = useState(false);
+  const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const upload = useImportTradebook();
   useEffect(() => { document.title = "Upload · Alterfolio"; }, []);
@@ -133,11 +148,15 @@ export function UploadScreen() {
       <div className="title"><h1>Upload</h1><span className="sub">Add a Zerodha tradebook CSV</span></div>
       <p className="lede"><strong>Upload your tradebooks in any order.</strong> Anything that cannot be matched yet is kept and flagged.</p>
 
-      <form onSubmit={submit} aria-label="Upload a tradebook">
-        <p>
-          <label htmlFor="tradebook"><span className="k-label">Tradebook CSV</span></label><br />
-          <input id="tradebook" ref={input} type="file" accept=".csv,text/csv" disabled={upload.isPending} onChange={(e) => choose(e.target.files?.[0] ?? null)} />
-        </p>
+      <form onSubmit={submit} aria-label="Upload a tradebook" className="bento-card" style={{ marginBottom: "var(--s-4)" }}>
+        <div className={over ? "dropzone over" : "dropzone"} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); if (!upload.isPending) choose(e.dataTransfer.files[0] ?? null); }}>
+          <UploadSimple size={36} className="dz-ico" aria-hidden />
+          <p className="dz-title">Drop your Zerodha tradebook CSV here</p>
+          <p className="bento-note">Up to 2 MiB and 5,000 rows per file. Old and new files can be uploaded in any order.</p>
+          <label htmlFor="tradebook" className="btn" style={{ cursor: "pointer" }}>Choose file</label>
+          <input id="tradebook" aria-label="Tradebook CSV" ref={input} type="file" accept=".csv,text/csv" disabled={upload.isPending} onChange={(e) => choose(e.target.files?.[0] ?? null)} />
+        </div>
         {file && <p className="strip-note">Selected: {file.name} · {file.size} bytes</p>}
         {tooBig && <p role="alert">This file is larger than 2 MiB, which is the most the server accepts. Split it by period and upload the parts one at a time.</p>}
         <p style={{ marginTop: "var(--s-4)" }}>

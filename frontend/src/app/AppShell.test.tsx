@@ -2,18 +2,22 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { http, HttpResponse } from "msw";
+
+import { recordedCharges } from "../test/fixtures";
+import { server } from "../test/server";
 import { serve } from "../test/handlers";
 import { renderApp } from "../test/render";
 
 beforeEach(() => window.localStorage.clear());
 
-describe("app shell: three destinations and the Copilot drawer", () => {
-  it("has exactly three destinations in the rail", () => {
+describe("app shell: four destinations and the Copilot drawer", () => {
+  it("has exactly four destinations in the rail, plus the brand link", () => {
     serve("full");
     renderApp("/overview");
     const rail = screen.getByRole("navigation", { name: "Screens" });
-    expect(["Overview", "Audit & Holdings", "Sources & PAN Vault"].map((n) => within(rail).getByRole("link", { name: n }))).toHaveLength(3);
-    expect(within(rail).getAllByRole("link")).toHaveLength(3);
+    expect(["Overview", "Holdings & Habits", "Statements & Privacy", "Add Trades"].map((n) => within(rail).getByRole("link", { name: n }))).toHaveLength(4);
+    expect(within(rail).getAllByRole("link")).toHaveLength(5); // the four destinations and the Alterfolio home mark
     expect(within(rail).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
   });
 
@@ -21,29 +25,53 @@ describe("app shell: three destinations and the Copilot drawer", () => {
     serve("full");
     renderApp("/trips");
     const rail = screen.getByRole("navigation", { name: "Screens" });
-    expect(within(rail).getByRole("link", { name: "Audit & Holdings" })).toHaveAttribute("aria-current", "page");
-    const sub = screen.getByRole("navigation", { name: "Audit & Holdings sections" });
+    expect(within(rail).getByRole("link", { name: "Holdings & Habits" })).toHaveAttribute("aria-current", "page");
+    const sub = screen.getByRole("navigation", { name: "Holdings & Habits sections" });
     expect(["Holdings", "Trips", "Costs"].map((n) => within(sub).getByRole("link", { name: n }))).toHaveLength(3);
   });
 
-  it("Upload sits under Sources & PAN Vault", () => {
+  it("Upload is its own destination, Add Trades", () => {
     serve("full");
     renderApp("/upload");
-    expect(within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name: "Sources & PAN Vault" })).toHaveAttribute("aria-current", "page");
-    expect(within(screen.getByRole("navigation", { name: "Sources & PAN Vault sections" })).getByRole("link", { name: "Upload" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name: "Add Trades" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("/audit shows the Holdings & Habits screen", () => {
+    serve("full");
+    renderApp("/audit");
+    expect(within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name: "Holdings & Habits" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("the orientation strip says what Alterfolio does, collapses, and remembers the choice", async () => {
+    serve("full");
+    renderApp("/holdings"); // Overview has its own checklist card instead of this strip
+    const strip = screen.getByRole("region", { name: "What Alterfolio does" });
+    expect(within(strip).getByText("Portfolio Forensic & Audit Engine")).toBeInTheDocument();
+    expect(within(strip).getByText(/True net-of-charges ledger/)).toBeInTheDocument();
+    await userEvent.click(within(strip).getByRole("button", { name: "Hide" }));
+    expect(within(strip).queryByText(/True net-of-charges ledger/)).toBeNull();
+    expect(window.localStorage.getItem("alterfolio.orientation")).toBe("closed");
+    expect(within(strip).getByRole("button", { name: "What does Alterfolio do?" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("the header shows the rates label from the server, never a made-up one", async () => {
+    serve("full");
+    server.use(http.get("*/portfolio/charges", () => HttpResponse.json(recordedCharges.estimated)));
+    renderApp("/overview");
+    expect(await screen.findByText(/VERIFIED RATES · 3 Dec 2026/)).toBeInTheDocument();
   });
 
   it("the Copilot drawer opens over any screen, holds the Ask screen, and closes again", async () => {
     serve("full");
     renderApp("/trips");
     expect(screen.queryByRole("complementary", { name: "Copilot" })).toBeNull();
-    const toggle = screen.getByRole("button", { name: "Open Copilot" });
+    const toggle = screen.getByRole("button", { name: "Ask About Your Numbers" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     const drawer = await screen.findByRole("complementary", { name: "Copilot" });
     expect(await within(drawer).findByLabelText("Your question")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close Copilot" })).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Close Copilot" }));
+    expect(screen.getByRole("button", { name: "Ask About Your Numbers" })).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Ask About Your Numbers" }));
     expect(screen.queryByRole("complementary", { name: "Copilot" })).toBeNull();
   });
 

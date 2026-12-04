@@ -1,0 +1,64 @@
+/* Plain-English layer (plan 024): term hints, one-line card summaries, friendly Unavailable states, the portfolio checklist, hero hierarchy. */
+@layer bento {
+  main [id] { scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
+
+  /* one-line reading of each card */
+  .plain { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; margin-top: calc(-1 * var(--s-2)); max-width: 62ch; }
+
+  /* term hints: dotted underline plus a small ? so the hint is visible without colour */
+  .term { position: relative; display: inline-block; }
+  .term-btn { display: inline-flex; align-items: center; gap: 3px; padding: 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; cursor: help; text-align: left; }
+  .term-label { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: var(--rule-ink); }
+  .term-q { flex: none; color: var(--accent); opacity: 0.9; }
+  .term-btn:hover .term-label, .term-btn[aria-expanded="true"] .term-label { text-decoration-color: var(--accent); }
+  .term-pop {
+    position: absolute; z-index: 45; left: 0; top: calc(100% + 8px); width: min(300px, 78vw); display: flex; flex-direction: column; gap: 4px; padding: var(--s-3) var(--s-4);
+    background: var(--card); color: var(--ink); border: 1px solid var(--rule-ink); border-radius: var(--r-ctl); box-shadow: var(--shadow); font-size: var(--t-sm); font-weight: 400; line-height: 1.45; text-transform: none; letter-spacing: 0; white-space: normal;
+  }
+  .term-pop strong { font-weight: 700; }
+  .bento-head h2 .term-pop, .stat dt .term-pop { font-weight: 400; }
+  .stat dt .term-btn { font: inherit; letter-spacing: inherit; }
+
+  /* friendly Unavailable */
+  .unavail { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+  .unavail-why { font-size: var(--t-sm); color: var(--ink-2); font-weight: 400; line-height: 1.45; max-width: 46ch; }
+  .unavail-next { margin-top: 2px; }
+  .na { display: inline-flex; align-items: center; gap: 4px; }
+  .na::before { content: "\2013"; font-weight: 700; color: var(--ink-3); }
+
+  /* hero: the headline number leads, the after-charges result sits beside it, everything else is quieter */
+  .bento-card.hero { padding: var(--s-6); gap: var(--s-5); }
+  .hero-headline { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s-6); align-items: end; padding-bottom: var(--s-5); border-bottom: 1px solid var(--rule); }
+  .hero-main .stat-fig.big { font-size: clamp(2.5rem, 4.2vw, 3.75rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+  .hero-main .stat dt { font-size: var(--t-sm); }
+  .hero-side { padding-left: var(--s-6); border-left: 1px solid var(--rule); }
+  .hero-side .stat-fig { font-size: var(--t-3xl); font-weight: 700; line-height: 1.1; }
+  .hero .hero-top { justify-content: flex-start; }
+
+  /* coverage legend and checklist cues */
+  .tl-legend { display: flex; gap: var(--s-4); font-size: var(--t-xs); color: var(--ink-2); margin: 0; }
+  .tl-legend .sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .tl-legend .sw.cover { background: var(--ok-wash); border: 1px solid var(--ok); }
+  .tl-legend .sw.gap { background: var(--hatch); border: 1px dashed var(--hold); }
+  .tick.flag { background: repeating-linear-gradient(135deg, var(--hold) 0 3px, var(--hold-wash) 3px 6px); }
+  .code { display: inline-flex; align-items: center; gap: 4px; }
+
+  /* the portfolio checklist */
+  .nextsteps { gap: var(--s-4); }
+  .nextsteps section { display: flex; flex-direction: column; gap: var(--s-2); }
+  .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-2); }
+  .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--paper-2); border-radius: var(--r-ctl); }
+  .step-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-ctl); background: var(--accent-wash); color: var(--accent); }
+  .step-text { font-size: var(--t-md); line-height: 1.4; }
+  .step-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); justify-content: flex-end; }
+
+  @media (max-width: 899px) {
+    .hero-headline { grid-template-columns: 1fr; gap: var(--s-4); }
+    .hero-side { padding-left: 0; border-left: 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); }
+  }
+  @media (max-width: 699px) {
+    .bento-card.hero { padding: var(--s-5); }
+    .steps li { grid-template-columns: auto minmax(0, 1fr); }
+    .step-action { grid-column: 1 / -1; justify-content: flex-start; }
+  }
+}

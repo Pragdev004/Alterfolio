@@ -1,0 +1,126 @@
+/* Profile panel, Log trade dialog, header controls, and motion (plan 023). Motion is opt-out: everything under
+   :root:not([data-motion="reduce"]) is skipped when the profile switch or the operating system asks for reduced motion. */
+@layer bento {
+  /* ---- header controls ---- */
+  .top-log { display: none; }
+  @media (max-width: 699px) { .top-log { display: inline-flex; } }
+  .top-actions { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+  .icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; background: var(--card); color: var(--ink-2); border: 1px solid var(--card-border); border-radius: var(--r-ctl); cursor: pointer; }
+  .icon-btn:hover { color: var(--ink); border-color: var(--rule-ink); }
+  .btn-compact { padding: 6px var(--s-3); font-size: var(--t-sm); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.02em; flex: none; }
+  .avatar.big { width: 52px; height: 52px; font-size: var(--t-lg); }
+  .profile-pill { display: inline-flex; align-items: center; gap: var(--s-2); padding: 3px var(--s-3) 3px 4px; background: var(--card); color: var(--ink); border: 1px solid var(--card-border); border-radius: var(--r-pill); cursor: pointer; font: inherit; font-size: var(--t-sm); font-weight: 600; max-width: 180px; }
+  .profile-pill:hover, .profile-pill[aria-expanded="true"] { border-color: var(--accent); }
+  .profile-pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page-actions { margin-left: auto; }
+  .greeting { min-width: 0; }
+  .greeting-h { font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.005em; }
+  main .title { align-items: center; }
+
+  /* ---- panels and dialogs ---- */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--s-4); background: rgba(8, 11, 20, 0.6); }
+  .modal { width: min(640px, 100%); max-height: calc(100dvh - 2 * var(--s-4)); overflow-y: auto; background: var(--card); color: var(--ink); border: 1px solid var(--card-border); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--s-5); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+  .modal-head h2 { font-size: var(--t-xl); }
+  .modal-body { display: flex; flex-direction: column; gap: var(--s-4); }
+  .modal-actions { display: flex; align-items: center; gap: var(--s-4); }
+  .done { display: flex; align-items: center; gap: var(--s-2); font-weight: 700; font-size: var(--t-lg); color: var(--ok); }
+  .drawer.profile { z-index: 55; display: flex; flex-direction: column; gap: var(--s-4); width: min(26rem, 100%); }
+  .field { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .field label, .field legend { font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.03em; color: var(--ink-2); }
+  .field input, .field select { width: 100%; }
+  .hint { color: var(--ink-3); font-size: var(--t-xs); font-weight: 400; display: block; }
+  .field-error { color: var(--behind); font-size: var(--t-xs); font-weight: 600; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+  .seg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  .seg-gap { flex: 1; }
+  .seg { position: relative; display: inline-flex; align-items: center; padding: 5px var(--s-4); border: 1px solid var(--card-border); border-radius: var(--r-pill); background: var(--paper-2); color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .seg.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .seg:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .check { display: flex; gap: var(--s-3); align-items: flex-start; font-size: var(--t-sm); font-weight: 600; }
+  .check input { margin-top: 3px; accent-color: var(--accent); }
+  .profile-card { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--paper-2); border-radius: var(--r-ctl); }
+  .profile-name { font-weight: 700; font-size: var(--t-lg); }
+  .profile-form { display: flex; flex-direction: column; gap: var(--s-4); }
+  .trust-summary { padding: var(--s-4); border: 1px solid var(--card-border); border-radius: var(--r-ctl); }
+  .trust-summary h3 { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); margin-bottom: var(--s-3); color: var(--ink-2); }
+  .rows-dl { margin: 0; display: flex; flex-direction: column; gap: var(--s-3); font-size: var(--t-sm); }
+  .rows-dl dt { font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); letter-spacing: 0.03em; }
+  .rows-dl dd { margin: 2px 0 0; }
+
+  /* ---- scroll-linked chrome ---- */
+  .top-sentinel { height: 1px; margin-bottom: -1px; pointer-events: none; }
+  .topbar { transition: background var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); }
+  .topbar.scrolled { background: color-mix(in srgb, var(--paper) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+  .scroll-progress { display: none; position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--accent); transform-origin: left; transform: scaleX(0); z-index: 70; pointer-events: none; }
+  html.theme-fade, html.theme-fade body, html.theme-fade .bento-card, html.theme-fade .sec, html.theme-fade .topbar, html.theme-fade .rail, html.theme-fade .orient, html.theme-fade .modal, html.theme-fade .drawer {
+    transition: background-color 220ms var(--ease), color 220ms var(--ease), border-color 220ms var(--ease);
+  }
+
+  /* ---- motion ---- */
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes ring-in { from { opacity: 0; transform: rotate(-200deg); } to { opacity: 1; transform: rotate(-90deg); } }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes progress { to { transform: scaleX(1); } }
+  @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes term-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes node-pop { from { transform: scale(0.85); } to { transform: none; } }
+  @keyframes mark-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+
+  :root:not([data-motion="reduce"]) {
+    & .page { animation: page-in 260ms var(--ease) both; }
+    & main [data-rv] { transition: opacity 460ms var(--ease), transform 460ms var(--ease); }
+    & main [data-rv="pending"] { opacity: 0; transform: translateY(16px); }
+    & main [data-rv="in"] { opacity: 1; transform: none; }
+    /* charts draw themselves when their card arrives, and again whenever the ledger changes the figure (the key changes) */
+    & [data-rv="in"] .bar { transform-origin: bottom; animation: grow-y 700ms var(--ease) both; }
+    & [data-rv="in"] .bar-half.down .bar { transform-origin: top; }
+    & [data-rv="in"] .tick { transform-origin: bottom; animation: grow-y 520ms var(--ease) both; animation-delay: min(calc(var(--i, 0) * 12ms), 700ms); }
+    & [data-rv="in"] .donut svg { animation: ring-in 900ms var(--ease) both; }
+    & [data-rv="in"] .tl-seg { transform-origin: left; animation: grow-x 700ms var(--ease) both; }
+    & .fade-key { animation: fade-up 420ms var(--ease) both; }
+    & .drawer { animation: slide-in 240ms var(--ease) both; }
+    & .modal { animation: pop 220ms var(--ease) both; }
+    & .chip-btn, & .btn, & .icon-btn, & .profile-pill { transition: background var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease), color var(--d-fast) var(--ease), transform var(--d-fast) var(--ease); }
+    /* Press feedback on controls used tens of times a day: subtle, and quick enough to read as the control answering. Exits are in shared/ui/exitMotion.ts. */
+    & .seg-switch button, & .range button, & .ask-about { transition: background var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease), color var(--d-fast) var(--ease), transform var(--d-fast) var(--ease); }
+    & .chip-btn:active, & .icon-btn:active, & .profile-pill:active, & .seg-switch button:active, & .range button:active, & .ask-about:active { transform: scale(0.97); }
+    /* The glossary note grows from the corner of its button; the set-up node pops only when a step turns done; the saved-trade mark settles. */
+    & .term-pop { transform-origin: top left; animation: term-in 140ms var(--ease) both; }
+    & .stepper .node.just { animation: node-pop 240ms var(--ease) both; }
+    & .modal .done svg { animation: mark-in 200ms var(--ease) both; }
+  }
+  /* Disclosures open and close as a height-and-fade where the browser can animate to `auto`; elsewhere they snap, as before. */
+  @supports (interpolate-size: allow-keywords) {
+    :root:not([data-motion="reduce"]) { interpolate-size: allow-keywords; }
+    :root:not([data-motion="reduce"]) details::details-content { block-size: 0; opacity: 0; overflow: clip; overflow-clip-margin: 6px; transition: block-size var(--d-base) var(--ease), opacity var(--d-fast) var(--ease), content-visibility var(--d-base) allow-discrete; }
+    :root:not([data-motion="reduce"]) details[open]::details-content { block-size: auto; opacity: 1; }
+  }
+  /* The progress bar uses scroll-driven animation where the browser has it; elsewhere it is simply absent. */
+  @supports (animation-timeline: scroll()) {
+    :root:not([data-motion="reduce"]) .scroll-progress { display: block; animation: progress linear both; animation-timeline: scroll(root); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-progress { display: none !important; }
+    main [data-rv] { opacity: 1 !important; transform: none !important; }
+  }
+  :root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :root[data-motion="reduce"] .scroll-progress { display: none; }
+  :root[data-motion="reduce"] main [data-rv] { opacity: 1; transform: none; }
+
+  @media (max-width: 699px) {
+    .top-actions { margin-left: auto; }
+    .profile-pill-name { display: none; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .drawer.profile { width: 100%; }
+    .page-actions { margin-left: 0; }
+  }
+}

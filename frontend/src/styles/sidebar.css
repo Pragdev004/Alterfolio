@@ -1,0 +1,67 @@
+/* Labeled, collapsible sidebar (plan 024). 220px with labels by default on desktop, 72px icons when collapsed (and on tablets), and a labeled
+   bottom bar on phones. These rules sit after bento.css and take over the old icon-only rail. */
+@layer bento {
+  .app.rail-collapsed { --rail-w: 72px; }
+  .rail { align-items: stretch; gap: var(--s-4); padding: var(--s-4) var(--s-3); overflow-y: auto; }
+  .rail-top { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-1); }
+  .brand-name { flex: 1; font-weight: 700; font-size: var(--t-lg); letter-spacing: -0.005em; }
+  .rail-collapse { width: 28px; height: 28px; flex: none; }
+  .rail-cta {
+    display: flex; align-items: center; justify-content: center; gap: var(--s-2); height: 44px; background: var(--accent); color: var(--on-accent);
+    border: 0; border-radius: var(--r-ctl); font: inherit; font-weight: 700; cursor: pointer; position: relative;
+  }
+  .rail-cta:hover { filter: brightness(1.08); }
+  .rail ul { gap: var(--s-1); }
+  .rail-link { width: auto; height: auto; min-height: 46px; display: flex; place-items: unset; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); text-align: left; border-radius: var(--r-ctl); }
+  .rail-link svg { flex: none; }
+  .rail-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .rail-label { font-weight: 600; font-size: var(--t-sm); }
+  .rail-hint { font-size: var(--t-xs); color: inherit; opacity: 0.75; }
+  /* active: a soft pill with an accent bar, readable without colour alone (bold label, filled icon, bar) */
+  .rail-link.active { background: var(--accent-wash); color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .rail-link.active .rail-label { font-weight: 700; }
+  .rail-foot { gap: var(--s-1); }
+
+  /* the tooltip shows only when labels are hidden (collapsed, or the tablet width) */
+  .rail [data-tip]::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); white-space: nowrap; background: var(--paper-2); color: var(--ink);
+    border: 1px solid var(--card-border); border-radius: var(--r-ctl); padding: 4px var(--s-3); font-size: var(--t-sm); font-weight: 600; opacity: 0; pointer-events: none; z-index: 30;
+  }
+  .rail [data-tip]:hover::after, .rail [data-tip]:focus-visible::after { opacity: 1; }
+  .app:not(.rail-collapsed) .rail [data-tip]::after { display: none; }
+  .rail-cta[data-tip], .rail-link[data-tip] { position: relative; }
+
+  /* collapsed to icons */
+  .rail-collapsed .rail { align-items: center; padding: var(--s-4) 0; }
+  .rail-collapsed .rail-text, .rail-collapsed .brand-name { display: none; }
+  .rail-collapsed .rail-top { flex-direction: column; gap: var(--s-2); padding: 0; }
+  .rail-collapsed .rail-link, .rail-collapsed .rail-cta { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .rail-collapsed .rail-link.active { box-shadow: none; background: var(--accent); color: var(--on-accent); }
+
+  @media (max-width: 1099px) and (min-width: 700px) {
+    .app { --rail-w: 72px; }
+    .rail { align-items: center; padding: var(--s-4) 0; }
+    .rail-text, .brand-name { display: none; }
+    .rail-collapse { display: none; }
+    .rail-top { flex-direction: column; gap: var(--s-2); padding: 0; }
+    .rail-link, .rail-cta { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+    .rail-link.active { box-shadow: none; background: var(--accent); color: var(--on-accent); }
+    .app:not(.rail-collapsed) .rail [data-tip]::after { display: block; }
+  }
+
+  /* phone: a labeled bottom bar; Log trade lives in the header there */
+  @media (max-width: 699px) {
+    .app, .app.rail-collapsed { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
+    .rail { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; min-height: 64px; flex-direction: row; align-items: stretch; justify-content: space-around; gap: 0; padding: 4px var(--s-1); border-right: 0; border-top: 1px solid var(--card-border); overflow: visible; }
+    .rail-top, .rail-cta, .rail-pref { display: none; }
+    .rail ul { flex-direction: row; flex: 1; justify-content: space-around; gap: 0; }
+    .rail ul li { flex: 1; min-width: 0; }
+    .rail-foot { flex-direction: row; margin: 0; gap: 0; }
+    .rail-link, .rail-collapsed .rail-link { flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 56px; padding: 6px 2px; text-align: center; }
+    .rail-text, .rail-collapsed .rail-text { display: flex; align-items: center; }
+    .rail-hint { display: none; }
+    .rail-label { font-size: 10.5px; line-height: 1.1; font-weight: 600; }
+    .rail-link.active, .rail-collapsed .rail-link.active { background: var(--accent-wash); color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+    .rail [data-tip]::after { display: none !important; }
+  }
+}

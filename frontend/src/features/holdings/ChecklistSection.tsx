@@ -1,12 +1,13 @@
 import { useCopilot } from "../../app/copilotContext";
 import { useFundamentalsAudit } from "../../shared/api/queries";
 import type { ChecklistHoldingOut } from "../../shared/api/types";
+import { Pill as Chip } from "../../shared/ui/bento";
 import { ErrorState } from "../../shared/ui/States";
+import { TermHint } from "../../shared/ui/TermHint";
 
 /** PASS, FLAG and UNAVAILABLE are three different things: a pill each. Everything shown here was formatted by the server. */
 function Pill({ status }: { status: string }) {
-  const tone = status === "PASS" ? "code" : status === "FLAG" ? "code hold" : "code muted";
-  return <span className={tone}>{status}</span>;
+  return <Chip tone={status === "PASS" ? "ok" : status === "FLAG" ? "flag" : "muted"}>{status}</Chip>;
 }
 
 function Holding({ h }: { h: ChecklistHoldingOut }) {
@@ -15,6 +16,11 @@ function Holding({ h }: { h: ChecklistHoldingOut }) {
     <details className="checklist">
       <summary>
         <strong>{h.symbol}</strong>{h.name ? ` · ${h.name}` : ""} <span className="reason">{h.summary.text}</span>
+        <span className="pill-row" style={{ marginTop: 6 }}>
+          <Chip tone="ok">{h.summary.passed} passed</Chip>
+          <Chip tone="flag">{h.summary.flagged} flagged</Chip>
+          <Chip tone="muted">{h.summary.unavailable} unavailable</Chip>
+        </span>
       </summary>
       {h.notes.map((n) => <p key={n} className="strip-note">{n}</p>)}
       {h.groups.map((g) => (
@@ -28,6 +34,7 @@ function Holding({ h }: { h: ChecklistHoldingOut }) {
                   <span className="metrics">{c.metrics.map((m) => <span key={m.name}> {m.label}: <span className="fig">{m.display}</span>.</span>)}</span>
                 )}
                 {c.reason && <span className="reason"> {c.reason}.</span>}
+                {c.status === "UNAVAILABLE" && /\bbank/i.test(c.reason) && <Chip tone="muted">Normal for banks and NBFCs</Chip>}
               </li>
             ))}
           </ul>
@@ -51,7 +58,10 @@ function Holding({ h }: { h: ChecklistHoldingOut }) {
 }
 
 /** The Business and cash quality checklist, one expandable card per holding. */
-export function ChecklistSection() {
+const holdingMatches = (h: ChecklistHoldingOut, q: string) =>
+  !q || [h.symbol, h.name ?? "", h.isin, ...h.groups.flatMap((g) => g.checks.flatMap((c) => [c.label, c.id]))].some((t) => t.toLowerCase().includes(q));
+
+export function ChecklistSection({ query = "" }: { query?: string }) {
   const audit = useFundamentalsAudit();
   return (
     <section className="sec" aria-labelledby="h-checklist">
@@ -61,10 +71,11 @@ export function ChecklistSection() {
         {audit.isError && <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />}
         {audit.data && (
           <>
+            <p className="strip-note">Simple checks in the <TermHint term="grahamBuffett">Graham-Buffett</TermHint> style on each company's reported numbers. A flag is a reason to look closer, not a verdict.</p>
             <p className="strip-note">{audit.data.disclaimer}</p>
             <p className="strip-note">{audit.data.benchmark_text}</p>
             {audit.data.empty_text && <p>{audit.data.empty_text}</p>}
-            {audit.data.holdings.map((h) => <Holding key={h.isin} h={h} />)}
+            <div className="holding-grid">{audit.data.holdings.filter((h) => holdingMatches(h, query)).map((h) => <Holding key={h.isin} h={h} />)}</div>
           </>
         )}
       </div>

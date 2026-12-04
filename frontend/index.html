@@ -2,9 +2,19 @@
 <html lang="en-IN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Alterfolio</title>
+    <script>
+      /* Apply the saved theme before first paint so there is no flash. Mirrors src/app/profile.ts; reads preferences only. */
+      try {
+        var p = JSON.parse(localStorage.getItem("alterfolio.profile") || "{}");
+        var t = p.theme === "light" || p.theme === "system" ? p.theme : "dark";
+        if (t === "system") t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.motion = p.reducedMotion === true ? "reduce" : "auto";
+      } catch (e) { /* defaults apply */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

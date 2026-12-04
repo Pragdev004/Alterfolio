@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { X } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 
 import type { CopilotPreset } from "../../app/copilotContext";
 import { ApiError } from "../../shared/api/errors";
@@ -14,6 +15,7 @@ export function AskTab({ preset = null }: { preset?: CopilotPreset | null }) {
   const preview = useCopilotPreview();
   const ask = useCopilotAsk();
   const form = useToolForm(meta.data?.latest_sealed_as_of.iso ?? "", preset);
+  const [pinned, setPinned] = useState(preset?.pin ?? null);
   useEffect(() => { document.title = "Ask · Alterfolio"; }, []);
   const body = (): CopilotAskIn | null => form.body();
   const run = (e: React.FormEvent) => { e.preventDefault(); const b = body(); if (b) { preview.reset(); ask.mutate(b); } };
@@ -25,6 +27,16 @@ export function AskTab({ preset = null }: { preset?: CopilotPreset | null }) {
       <div className="title"><h1>Ask</h1><span className="sub">Questions about your own numbers</span></div>
       <p className="lede">The Copilot only explains numbers the app has already computed. It never produces a number of its own, and it does not give advice.</p>
       {meta.isError && <ErrorState error={meta.error} onRetry={() => void meta.refetch()} />}
+      {pinned && (
+        <div className="pin" role="group" aria-label="Pinned context">
+          <span className="pin-chip">About: {pinned}
+            <button type="button" aria-label={`Remove pinned context: ${pinned}`} onClick={() => setPinned(null)}><X size={12} aria-hidden /></button>
+          </span>
+          <span className="pin-starters">
+            {(preset?.questions ?? []).map((q) => <button key={q} type="button" className="chip-btn" onClick={() => { form.setQuestion(q); ask.reset(); preview.reset(); }}>{q}</button>)}
+          </span>
+        </div>
+      )}
       <form onSubmit={run} aria-label="Ask the Copilot">
         <Question form={form} disabled={ask.isPending} onChange={() => { ask.reset(); preview.reset(); }} />
         <p>

@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T08:41:34+00:00",
+  "title": "Design System: Alterfolio",
+  "extensions": {
+    "colorMeta": {
+      "accent-verdigris": {
+        "role": "primary",
+        "displayName": "Verdigris",
+        "canonical": "#4fd1b8",
+        "tonalRamp": [
+          "#103d34",
+          "#1a6557",
+          "#258e79",
+          "#30b69c",
+          "#49cfb6",
+          "#7eddcb",
+          "#b6ece2",
+          "#ebfaf7"
+        ]
+      },
+      "cta-teal": {
+        "role": "primary",
+        "displayName": "Pill Teal",
+        "canonical": "#0b6b6e",
+        "tonalRamp": [
+          "#074446",
+          "#0c7174",
+          "#109ea2",
+          "#15cbd1",
+          "#2ee4ea",
+          "#6becf0",
+          "#acf4f7",
+          "#e8fcfd"
+        ]
+      },
+      "sand": {
+        "role": "secondary",
+        "displayName": "Sand",
+        "canonical": "#f2c879",
+        "tonalRamp": [
+          "#463007",
+          "#74500b",
+          "#a37010",
+          "#d19014",
+          "#eba92e",
+          "#f1c26a",
+          "#f7ddab",
+          "#fdf5e8"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Ink Canvas",
+        "canonical": "#0c0d0f",
+        "tonalRamp": [
+          "#22252a",
+          "#393d47",
+          "#4f5663",
+          "#666e80",
+          "#808899",
+          "#a4aab6",
+          "#cccfd6",
+          "#f1f2f4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card Charcoal",
+        "canonical": "#151619",
+        "tonalRamp": [
+          "#23252a",
+          "#3a3d45",
+          "#515561",
+          "#696e7d",
+          "#828796",
+          "#a6aab4",
+          "#cdcfd5",
+          "#f1f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#f2f4f7",
+        "tonalRamp": [
+          "#1d242f",
+          "#313d4f",
+          "#44556f",
+          "#576d8e",
+          "#7187a8",
+          "#9aaac1",
+          "#c6cfdc",
+          "#eff2f5"
+        ]
+      },
+      "signal-hold": {
+        "role": "signal",
+        "displayName": "Amber Flag",
+        "canonical": "#fbbf24",
+        "tonalRamp": [
+          "#4b3701",
+          "#7d5b02",
+          "#af7f03",
+          "#e1a404",
+          "#fbbd1e",
+          "#fcd05f",
+          "#fde5a5",
+          "#fff8e6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The greeting only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per section; carries the section."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, with numbers in tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 10px 36px rgba(6,30,34,0.1)",
+        "purpose": "Ordinary cards."
+      },
+      {
+        "name": "lift",
+        "value": "0 30px 70px rgba(6,40,44,0.24)",
+        "purpose": "The hero pie and the notice bar, once per region."
+      },
+      {
+        "name": "cta",
+        "value": "0 8px 24px rgba(11,107,110,0.3)",
+        "purpose": "Pill buttons."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "All entrances and state changes."
+      },
+      {
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Hover and focus feedback."
+      },
+      {
+        "name": "base",
+        "value": "200ms",
+        "purpose": "Panels and reveals."
+      },
+      {
+        "name": "notice",
+        "value": "320ms",
+        "purpose": "The notice bar slides in once."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail-icons",
+        "value": "1099px"
+      },
+      {
+        "name": "stack-hero",
+        "value": "899px"
+      },
+      {
+        "name": "phone",
+        "value": "699px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one pill call to action on a screen region: log a trade.",
+      "html": "<button class=\"ds-cta\">Log trade</button>",
+      "css": ".ds-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;border:0;border-radius:999px;font:700 15px 'Source Sans 3 Variable',system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#0b6b6e,#0f7f66);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 24px rgba(11,107,110,.3);cursor:pointer;transition:transform .15s,filter .15s}.ds-cta:hover{filter:brightness(1.08);transform:translateY(-1px)}.ds-cta:active{transform:scale(.98)}.ds-cta:focus-visible{outline:3px solid #6ea8fe;outline-offset:3px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary pill action beside the primary.",
+      "html": "<button class=\"ds-ghost\">Ask Alterfolio</button>",
+      "css": ".ds-ghost{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 26px;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:#d8f3ec;font:700 15px 'Source Sans 3 Variable',system-ui,sans-serif;cursor:pointer}.ds-ghost:hover{background:rgba(216,243,236,.08)}.ds-ghost:focus-visible{outline:3px solid #6ea8fe;outline-offset:3px}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "A status is an icon and a word; the colour only repeats it.",
+      "html": "<span class=\"ds-pill\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm-8 56a8 8 0 0 1 16 0v56a8 8 0 0 1-16 0Zm8 104a12 12 0 1 1 12-12 12 12 0 0 1-12 12Z\"/></svg><span>To do</span></span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#33280a;color:#fbbf24;font:600 13px 'Source Sans 3 Variable',system-ui,sans-serif}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The bento tile: a 20px radius surface with a faint lift and a title.",
+      "html": "<section class=\"ds-card\"><h3>Charge mix</h3><p>Total</p><strong>Server-stated amount</strong></section>",
+      "css": ".ds-card{background:#151619;color:#f2f4f7;border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:24px;box-shadow:0 10px 36px rgba(6,30,34,.1);font-family:'Source Sans 3 Variable',system-ui,sans-serif}.ds-card h3{margin:0 0 8px;font-size:18px}.ds-card p{margin:0;color:#b9bfca;font-size:13px}.ds-card strong{font-size:22px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "The header search, a pill with a focus ring on the whole field.",
+      "html": "<label class=\"ds-search\"><input placeholder=\"Search ISIN, symbol, or audit check...\" aria-label=\"Search\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;padding:10px 16px;border:1px solid #2b2d33;border-radius:999px;background:#151619}.ds-search:focus-within{outline:2px solid #6ea8fe;outline-offset:2px;border-color:#4fd1b8}.ds-search input{flex:1;background:none;border:0;color:#f2f4f7;font:400 13px 'Source Sans 3 Variable',system-ui,sans-serif;outline:none}"
+    },
+    {
+      "name": "Navigation Link",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "A rail link with a round icon chip; the open page fills the chip with verdigris.",
+      "html": "<a class=\"ds-nav on\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64H56V56h48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64h-48V56h48Z\"/></svg><span>Overview</span></a>",
+      "css": ".ds-nav{display:inline-flex;align-items:center;gap:12px;color:#f2f4f7;text-decoration:none;font:600 15px 'Source Sans 3 Variable',system-ui,sans-serif}.ds-nav svg{box-sizing:content-box;padding:9px;border-radius:50%;background:rgba(255,255,255,.03)}.ds-nav.on svg{background:#4fd1b8;color:#04201b}.ds-nav:focus-visible{outline:2px solid #6ea8fe;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Open Ledger",
+    "overview": "Alterfolio is a ledger that keeps its books in the open. Every figure is the server's own text, every missing value says Unavailable with the reason, and every gap in the record is drawn, not hidden. The interface is calm because nothing in it is trying to persuade: it shows, then gets out of the way.\n\nIt borrows the warmth of a modern consumer-finance site and refuses its habits: no scores, no grades, nothing to sell, no advice wording. Dark is the default and light is an equal theme.",
+    "keyCharacteristics": [
+      "Serif headlines over a humanist sans body; numbers in tabular figures.",
+      "Verdigris is the one accent; sand is a chart colour, not a brand colour.",
+      "Status is always an icon plus a word.",
+      "Depth is tonal layering; only the hero and the notice bar lift strongly.",
+      "Every picture is built from the server's values, with its words beside it."
+    ],
+    "rules": [
+      {
+        "name": "The Words-With-Colour Rule",
+        "body": "A status is an icon and a word first; colour only repeats it. A pill without an icon and text is a defect.",
+        "section": "colors"
+      },
+      {
+        "name": "The Verdigris Once Rule",
+        "body": "Verdigris marks the one thing that is active or selected in a group. If two things are verdigris, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Source Rule",
+        "body": "Every colour, gradient and shadow is a token in tokens.css. A hex literal in a component stylesheet is a bug.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Request Rule",
+        "body": "The app asks no outside server for a font or anything else. The display serif is a system stack for that reason, so it renders with each platform's own serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Server's Voice Rule",
+        "body": "The interface never rounds, formats or computes a figure. It places a mark from the value and prints the server's display text beside it.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "At most one strongly lifted object per screen region. If everything floats, nothing does.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do name the gap: Unavailable plus the reason, and the next step when there is one.",
+      "Do put every new colour, gradient and shadow in tokens.css and add a contrast pair to tokens.test.ts.",
+      "Do prefix new component classes so they cannot collide.",
+      "Do keep tap targets 24px or more, 44px on touch."
+    ],
+    "donts": [
+      "Don't put a label or kicker above a section headline.",
+      "Don't repeat a fact in more than one place on a screen.",
+      "Don't show a score, grade, target price or BUY/SELL wording.",
+      "Don't hide text that holds a control.",
+      "Don't use gradient text, hard offset shadows, or colour alone for meaning."
+    ]
+  }
+}

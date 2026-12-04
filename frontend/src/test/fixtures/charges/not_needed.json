@@ -1,0 +1,31 @@
+{
+  "status": "NOT_NEEDED",
+  "status_text": "Every trade carries its own charges, so net equals gross.",
+  "confidence": null,
+  "confidence_text": "No rates file is configured.",
+  "rates_verified_on": null,
+  "assumptions": [
+    "Equity delivery trades only; intraday and derivatives are not modelled.",
+    "Charges are estimated only for imported trades whose file had no fees; fees you typed in are used as entered.",
+    "Amounts are not rounded per order the way a contract note is, so figures differ slightly from your broker's."
+  ],
+  "trades_estimated": 0,
+  "trades_provided": 28,
+  "trades_without_rates": 0,
+  "totals": null,
+  "holdings": [],
+  "realized": [
+    {
+      "isin": "INE000T01011",
+      "realized_gross": "-14.600000",
+      "realized_net": "-14.600000",
+      "charges": "0.000000",
+      "unmatched_quantity": "0.000000",
+      "note": null,
+      "realized_gross_display": "−₹14.60",
+      "realized_net_display": "−₹14.60",
+      "charges_display": "₹0.00",
+      "unmatched_quantity_display": "0"
+    }
+  ]
+}

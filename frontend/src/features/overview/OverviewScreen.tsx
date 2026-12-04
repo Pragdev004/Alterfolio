@@ -1,3 +1,4 @@
+import { CaretDown } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -5,8 +6,20 @@ import { fetchAuditCard, useOverview } from "../../shared/api/queries";
 import type { OverviewOut } from "../../shared/api/types";
 import { downloadBlob, renderCardPng } from "../../shared/card";
 import { Unavailable } from "../../shared/ui/Figure";
-import { RejectedRowsWarning } from "../../shared/ui/Notices";
 import { ErrorState, Skeleton } from "../../shared/ui/States";
+import { displayName, setProfile, useProfile } from "../../app/profile";
+import { useCopilot } from "../../app/copilotContext";
+import { LogTradeButton } from "../trade/LogTradeDialog";
+import { Band, FaqBand, TrustBand } from "./Bands";
+import { ChargesCard } from "./ChargesCard";
+import { CopilotCard } from "./CopilotCard";
+import { CoverageCard } from "./CoverageCard";
+import { HealthCard } from "./HealthCard";
+import { QuietPlain } from "../../shared/ui/plainMode";
+import { HeroCard } from "./HeroCard";
+import { HoldingsPie } from "./HoldingsPie";
+import { Glance } from "./Glance";
+import { NextSteps } from "./NextSteps";
 
 /** One labelled figure: the server's display string, or the word Unavailable with the server's reason. Never a blank or a bare 0. */
 function Row({ label, value, display, reason, strong = false }: { label: string; value: string | null | undefined; display: string; reason?: string | null; strong?: boolean }) {
@@ -46,70 +59,115 @@ function CardButton() {
 function Body({ o }: { o: OverviewOut }) {
   return (
     <>
-      <p className={o.status === "COMPLETE" ? "strip-note" : "warn"} role={o.status === "COMPLETE" ? undefined : "note"}>
-        {o.freshness_text} {o.pacing_text}
-      </p>
-      {o.stale_sources > 0 && (
-        <p className="warn" role="note">
-          {o.stale_sources === 1 ? "One source has" : `${o.stale_sources} sources have`} not been updated for a while; its figure is as last entered.{" "}
-          <Link to="/sources">Review sources</Link>
+      <Band id="ledger" title="What it shows. What it costs.">
+        <div className="bento"><NextSteps /></div>
+      </Band>
+      <Band id="history" tone="soft" title="Every date, accounted for.">
+        <div className="bento"><CoverageCard cols={12} /></div>
+      </Band>
+      <Band id="ask" tone="ask" title="Any number. One question away." lead="Pick an example or type your own. Nothing is sent until you press Ask.">
+        <div className="bento"><CopilotCard cols={12} /></div>
+      </Band>
+      <Band id="money" title="Where it went. What it cost.">
+        <div className="bento"><HeroCard o={o} cols={12} /></div>
+        <div className="bento"><ChargesCard cols={6} /><HealthCard cols={6} /></div>
+        <p className={o.status === "COMPLETE" ? "strip-note" : "warn"} role={o.status === "COMPLETE" ? undefined : "note"}>
+          {o.freshness_text} {o.pacing_text}
         </p>
-      )}
+        {o.stale_sources > 0 && (
+          <p className="warn" role="note">
+            {o.stale_sources === 1 ? "One source has" : `${o.stale_sources} sources have`} not been updated for a while; its figure is as last entered.{" "}
+            <Link to="/sources">Review sources</Link>
+          </p>
+        )}
+      </Band>
+      <Band id="detail" tone="soft" title="Every figure, as the server states it.">
+        <details className="more">
+          <summary>Show every figure<CaretDown className="ins-caret" size={16} aria-hidden /></summary>
+          <section className="sec" aria-labelledby="h-worth">
+            <h2 id="h-worth">Net worth<span className="h-sub">Assets less liabilities, only when both are known</span></h2>
+            <div>
+              <dl className="facts">
+                <Row label="Total assets" value={o.total_assets} display={o.total_assets_display} reason={o.total_assets_unavailable_reason} strong />
+                <Row label="Holdings at the latest price" value={o.holdings_value} display={o.holdings_value_display} reason={o.holdings_value_unavailable_reason} />
+                <Row label="Balances you entered" value={o.typed_assets} display={o.typed_assets_display} reason={o.typed_assets_unavailable_reason} />
+                <Row label="Liabilities" value={o.liabilities} display={o.liabilities_display} reason={o.liabilities_unavailable_reason} strong />
+                <Row label="Net worth" value={o.net_worth} display={o.net_worth_display} reason={o.net_worth_unavailable_reason} strong />
+              </dl>
+            </div>
+            <aside className="margin" aria-label="Notes on net worth">
+              <h3>Read with care</h3>
+              <ul>{o.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            </aside>
+          </section>
 
-      <section className="sec" aria-labelledby="h-worth">
-        <h2 id="h-worth">Net worth<span className="h-sub">Assets less liabilities, only when both are known</span></h2>
-        <div>
-          <dl className="facts">
-            <Row label="Total assets" value={o.total_assets} display={o.total_assets_display} reason={o.total_assets_unavailable_reason} strong />
-            <Row label="Holdings at the latest price" value={o.holdings_value} display={o.holdings_value_display} reason={o.holdings_value_unavailable_reason} />
-            <Row label="Balances you entered" value={o.typed_assets} display={o.typed_assets_display} reason={o.typed_assets_unavailable_reason} />
-            <Row label="Liabilities" value={o.liabilities} display={o.liabilities_display} reason={o.liabilities_unavailable_reason} strong />
-            <Row label="Net worth" value={o.net_worth} display={o.net_worth_display} reason={o.net_worth_unavailable_reason} strong />
-          </dl>
-        </div>
-        <aside className="margin" aria-label="Notes on net worth">
-          <h3>Read with care</h3>
-          <ul>{o.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-        </aside>
-      </section>
+          <section className="sec" aria-labelledby="h-pnl">
+            <h2 id="h-pnl">Profit and loss<span className="h-sub">Realized from your trades, unrealized at the latest price</span></h2>
+            <div>
+              <dl className="facts">
+                <Row label="Realized, before charges" value={o.realized_gross} display={o.realized_gross_display} reason={o.realized_gross_unavailable_reason} />
+                <Row label="Realized, after estimated charges" value={o.realized_net} display={o.realized_net_display} reason={o.realized_net_unavailable_reason} strong />
+                <Row label="Unrealized" value={o.unrealized} display={o.unrealized_display} reason={o.unrealized_unavailable_reason} />
+              </dl>
+              <p className="strip-note">{o.charges_confidence_text}</p>
+            </div>
+          </section>
 
-      <section className="sec" aria-labelledby="h-pnl">
-        <h2 id="h-pnl">Profit and loss<span className="h-sub">Realized from your trades, unrealized at the latest price</span></h2>
-        <div>
-          <dl className="facts">
-            <Row label="Realized, before charges" value={o.realized_gross} display={o.realized_gross_display} reason={o.realized_gross_unavailable_reason} />
-            <Row label="Realized, after estimated charges" value={o.realized_net} display={o.realized_net_display} reason={o.realized_net_unavailable_reason} strong />
-            <Row label="Unrealized" value={o.unrealized} display={o.unrealized_display} reason={o.unrealized_unavailable_reason} />
-          </dl>
-          <p className="strip-note">{o.charges_confidence_text}</p>
-        </div>
-      </section>
-
-      <section className="sec" aria-labelledby="h-flow">
-        <h2 id="h-flow">Trading cashflow<span className="h-sub">Sell value in, buy value out, before charges</span></h2>
-        <div>
-          <dl className="facts">
-            <Row label="Credits (sells)" value={o.credits} display={o.credits_display} />
-            <Row label="Debits (buys)" value={o.debits} display={o.debits_display} />
-            <Row label="Net trading cashflow" value={o.net_cashflow} display={o.net_cashflow_display} strong />
-          </dl>
-        </div>
-      </section>
-      <CardButton />
+          <section className="sec" aria-labelledby="h-flow">
+            <h2 id="h-flow">Trading cashflow<span className="h-sub">Sell value in, buy value out, before charges</span></h2>
+            <div>
+              <dl className="facts">
+                <Row label="Credits (sells)" value={o.credits} display={o.credits_display} />
+                <Row label="Debits (buys)" value={o.debits} display={o.debits_display} />
+                <Row label="Net trading cashflow" value={o.net_cashflow} display={o.net_cashflow_display} strong />
+              </dl>
+            </div>
+          </section>
+          <CardButton />
+        </details>
+      </Band>
     </>
   );
 }
 
+/** Motion on or reduced, next to the headline it affects: the same switch as the profile panel (the system setting is honoured as well). */
+function MotionSwitch() {
+  const [profile] = useProfile();
+  return (
+    <button type="button" className="motion-switch" aria-pressed={profile.reducedMotion} onClick={() => setProfile({ reducedMotion: !profile.reducedMotion })}>
+      {profile.reducedMotion ? "Motion: reduced" : "Motion: on"}
+    </button>
+  );
+}
+
 export function OverviewScreen() {
+  const [profile] = useProfile();
   const overview = useOverview();
+  const copilot = useCopilot();
   useEffect(() => { document.title = "Overview · Alterfolio"; }, []);
   return (
-    <>
-      <div className="title"><h1>Overview</h1><span className="sub">Where you stand today, calmly</span></div>
-      <RejectedRowsWarning />
+    <div className="chapters">
+      <section className="chapter chapter-hero" aria-label="Overview summary">
+        <div className="hero-copy">
+          <h1 className="eyebrow">Overview</h1>
+          <p className="greeting-h">Welcome back, {displayName(profile)}</p>
+          {profile.label.trim() && <p className="hero-label">{profile.label.trim()}</p>}
+          <div className="cta-row">
+            <LogTradeButton cta />
+            <button type="button" className="cta ghost" onClick={() => copilot.open({ question: "", tool: "auto" })}>Ask Alterfolio</button>
+            <MotionSwitch />
+          </div>
+        </div>
+        <div className="hero-visual">
+          <QuietPlain.Provider value><div className="bento"><HoldingsPie /></div></QuietPlain.Provider>
+        </div>
+      </section>
+      <Glance />
       {overview.isPending && <Skeleton label="Fetching prices and balances" />}
       {overview.isError && <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />}
       {overview.data && <Body o={overview.data} />}
-    </>
+      <TrustBand />
+      <FaqBand />
+    </div>
   );
 }

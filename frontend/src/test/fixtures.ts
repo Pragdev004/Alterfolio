@@ -1,10 +1,15 @@
 // Responses recorded from the real 013a API (backend/scripts/record_fixtures.py), typed by the generated OpenAPI schema.
-import type { BiasesOut, CardOut, HoldingOut, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceProfile, SummaryOut, TripDetailOut, TripsOut } from "../shared/api/types";
+import type { BiasesOut, CardOut, ChargesOut, TradeOut, HoldingOut, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceProfile, SummaryOut, TripDetailOut, TripsOut } from "../shared/api/types";
 import card from "./fixtures/card.json";
 import overviewEmpty from "./fixtures/overview/empty.json";
 import overviewValued from "./fixtures/overview/valued.json";
 import overviewWithSources from "./fixtures/overview/with_sources.json";
 import sources from "./fixtures/sources.json";
+import chargesEstimated from "./fixtures/charges/estimated.json";
+import chargesNotNeeded from "./fixtures/charges/not_needed.json";
+import statusGaps from "./fixtures/charges/status_gaps.json";
+import overviewRich from "./fixtures/charges/overview_rich.json";
+import tradeCreated from "./fixtures/trade_created.json";
 import ask from "./fixtures/ask.json";
 import imports from "./fixtures/imports.json";
 import errors from "./fixtures/errors.json";
@@ -95,3 +100,10 @@ export const recordedErrors = errors as { not_sealed: { status: number; body: Re
 export const recordedOverview = { empty: overviewEmpty, valued: overviewValued, withSources: overviewWithSources } as unknown as Record<"empty" | "valued" | "withSources", OverviewOut>;
 export const recordedCard = card as unknown as CardOut;
 export const recordedSources = sources as unknown as SourceProfile[];
+
+/** Recorded from the synthetic demo world (invented symbols and ISINs): estimated charges under verified rates, a ledger with a coverage gap. */
+export const recordedCharges = { estimated: chargesEstimated, notNeeded: chargesNotNeeded } as unknown as Record<"estimated" | "notNeeded", ChargesOut>;
+export const recordedStatusGaps = statusGaps as unknown as ImportStatus;
+export const recordedOverviewRich = overviewRich as unknown as OverviewOut;
+/** `POST /trades` as the real ledger answered it for a typed buy in the synthetic demo world. */
+export const recordedTrade = tradeCreated as unknown as TradeOut;

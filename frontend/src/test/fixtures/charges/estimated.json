@@ -1,0 +1,75 @@
+{
+  "status": "ESTIMATED",
+  "status_text": "Net figures add estimated statutory charges to trades that came without fees.",
+  "confidence": "VERIFIED_RATES",
+  "confidence_text": "Rates as configured, verified on 3 Dec 2026. Still an estimate: contract notes round each order.",
+  "rates_verified_on": "3 Dec 2026",
+  "assumptions": [
+    "Equity delivery trades only; intraday and derivatives are not modelled.",
+    "Charges are estimated only for imported trades whose file had no fees; fees you typed in are used as entered.",
+    "Amounts are not rounded per order the way a contract note is, so figures differ slightly from your broker's.",
+    "A DP charge per ISIN per sell day is included at the configured amount.",
+    "Brokerage is as configured (zero for delivery at some brokers)."
+  ],
+  "trades_estimated": 5,
+  "trades_provided": 2,
+  "trades_without_rates": 0,
+  "totals": {
+    "stt": "3.230000",
+    "stamp_duty": "0.304500",
+    "exchange_txn": "0.099161",
+    "sebi": "0.003230",
+    "brokerage": "0.000000",
+    "gst": "0.018430",
+    "dp": "30.680000",
+    "total": "34.335321",
+    "stt_display": "₹3.23",
+    "stamp_duty_display": "₹0.30",
+    "exchange_txn_display": "₹0.10",
+    "sebi_display": "₹0.00",
+    "brokerage_display": "₹0.00",
+    "gst_display": "₹0.02",
+    "dp_display": "₹30.68",
+    "total_display": "₹34.34"
+  },
+  "holdings": [
+    {
+      "isin": "INE000T01011",
+      "name": null,
+      "quantity": "20.000000",
+      "invested_gross": "2236.173913",
+      "invested_net": "2237.629776",
+      "charges": "1.455863",
+      "quantity_display": "20",
+      "invested_gross_display": "₹2,236.17",
+      "invested_net_display": "₹2,237.63",
+      "charges_display": "₹1.46"
+    },
+    {
+      "isin": "INE000U01011",
+      "name": null,
+      "quantity": "5.000000",
+      "invested_gross": "540.900000",
+      "invested_net": "540.900000",
+      "charges": "0.000000",
+      "quantity_display": "5",
+      "invested_gross_display": "₹540.90",
+      "invested_net_display": "₹540.90",
+      "charges_display": "₹0.00"
+    }
+  ],
+  "realized": [
+    {
+      "isin": "INE000T01011",
+      "realized_gross": "244.573913",
+      "realized_net": "211.694455",
+      "charges": "32.879458",
+      "unmatched_quantity": "0.000000",
+      "note": null,
+      "realized_gross_display": "₹244.57",
+      "realized_net_display": "₹211.69",
+      "charges_display": "₹32.88",
+      "unmatched_quantity_display": "0"
+    }
+  ]
+}

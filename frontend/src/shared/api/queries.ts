@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getJson, postFile, postForm, postJson, sendJson } from "./client";
 import { ApiError } from "./errors";
-import type { AskOut, CasLatestOut, ChecklistAuditOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { TradeInBody, AskOut, CasLatestOut, ChargesOut, ChecklistAuditOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -155,3 +155,17 @@ export function useImportCas() {
 
 export const useFundamentalsAudit = () =>
   useQuery({ queryKey: ["fundamentals", "audit"], queryFn: ({ signal }) => getJson<ChecklistAuditOut>("/api/fundamentals/audit", {}, signal), staleTime: 60_000 });
+
+/** Estimated statutory charges on the ledger, with the rates' verification label (Feature 017). Server strings only. */
+export const useCharges = () =>
+  useQuery({ queryKey: ["portfolio", "charges"], queryFn: ({ signal }) => getJson<ChargesOut>("/portfolio/charges", {}, signal), staleTime: 60_000 });
+
+/** Log one trade through the existing ledger endpoint (same validation as any manual trade). A new trade changes everything derived from
+ * the ledger, so each of those queries is refetched and the screens update without a reload. */
+export function useLogTrade() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TradeInBody) => postJson<TradeOut>("/trades", body),
+    onSuccess: () => Promise.all(["overview", "portfolio", "analysis", "fundamentals", "trades", "imports", "sources"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
+  });
+}

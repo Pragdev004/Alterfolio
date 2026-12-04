@@ -1,11 +1,15 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useHoldings, useSummary } from "../../shared/api/queries";
 import type { HoldingOut, SummaryHolding, SummaryOut } from "../../shared/api/types";
 import { Shown, Unavailable } from "../../shared/ui/Figure";
 import { RefreshFailed, RejectedRowsWarning } from "../../shared/ui/Notices";
+import { Pill } from "../../shared/ui/bento";
+import { LogTradeButton } from "../trade/LogTradeDialog";
 import { StatusCode } from "../../shared/ui/StatusCode";
+import { TroubleCard } from "../trips/TripCharts";
+import { AuditSummary } from "./AuditSummary";
 import { ChecklistSection } from "./ChecklistSection";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/States";
 
@@ -83,7 +87,13 @@ function Totals({ s }: { s: SummaryOut }) {
   );
 }
 
+const matches = (h: { name: string | null; isin: string | null; listings: { symbol: string }[] }, q: string) =>
+  !q || [h.name ?? "", h.isin ?? "", ...h.listings.map((l) => l.symbol)].some((t) => t.toLowerCase().includes(q));
+
 export function HoldingsScreen() {
+  const [params, setParams] = useSearchParams();
+  const query = (params.get("q") ?? "").trim();
+  const q = query.toLowerCase();
   const summary = useSummary();
   const ledger = useHoldings();
   useEffect(() => { document.title = "Holdings · Alterfolio"; }, []);
@@ -99,9 +109,17 @@ export function HoldingsScreen() {
         <span><span className="k">Prices as of</span><span className="fig">{s ? s.valuation_time_display : failed ? "Unavailable" : "…"}</span></span>
         <span>Current holdings, valued at the latest price the source returned. A missing price is never estimated.</span>
       </div>
-      <div className="title"><h1>Holdings</h1><span className="sub">What your ledger says you hold now</span></div>
+      <div className="title"><h1>Holdings</h1><span className="sub">What your ledger says you hold now</span><div className="page-actions"><LogTradeButton /></div></div>
 
       <RejectedRowsWarning />
+      <AuditSummary />
+      <TroubleCard />
+      {query && (
+        <p className="strip-note">
+          <Pill tone="info">Filtered by &quot;{query}&quot;</Pill>{" "}
+          <button type="button" className="btn-link" onClick={() => setParams((p) => { p.delete("q"); return p; })}>Clear filter</button>
+        </p>
+      )}
       {s && (
         <p className="strip-note" aria-label="Price freshness">
           <span>{s.freshness.text}</span> <span>{s.pacing.text}</span>
@@ -122,12 +140,15 @@ export function HoldingsScreen() {
           <p>Holdings appear after you <Link to="/upload">upload a tradebook</Link>, and disappear when a position is fully sold.</p>
         </EmptyState>
       ) : s ? (
-        <table role="table">
-          <caption>One row per holding. NSE and BSE listings of the same ISIN are one holding.</caption>
-          {HEAD}
-          <tbody role="rowgroup">{s.holdings.map((h) => <ValuedRow key={h.isin ?? listingName(h)} h={h} />)}</tbody>
-          <Totals s={s} />
-        </table>
+        <div className="bento-card tbl-wrap" style={{ marginBottom: "var(--s-4)" }}>
+          <table role="table">
+            <caption>One row per holding. NSE and BSE listings of the same ISIN are one holding.</caption>
+            {HEAD}
+            <tbody role="rowgroup">{s.holdings.filter((h) => matches(h, q)).map((h) => <ValuedRow key={h.isin ?? listingName(h)} h={h} />)}</tbody>
+            {!query && <Totals s={s} />}
+          </table>
+          {query && s.holdings.filter((h) => matches(h, q)).length === 0 && <p className="bento-note">No holding matches &quot;{query}&quot;.</p>}
+        </div>
       ) : (
         failed && ledger.isSuccess && (
           <table role="table">
@@ -137,7 +158,7 @@ export function HoldingsScreen() {
           </table>
         )
       )}
-      {s && s.holdings_count > 0 && <ChecklistSection />}
+      {s && s.holdings_count > 0 && <ChecklistSection query={q} />}
     </>
   );
 }

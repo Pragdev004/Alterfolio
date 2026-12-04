@@ -1,9 +1,11 @@
+import { LockKey } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ApiError } from "../../shared/api/errors";
 import { useAddBalance, useCreateProfile, useCreateSource, useSources } from "../../shared/api/queries";
 import type { SourceOut, SourceProfile } from "../../shared/api/types";
+import { Pill } from "../../shared/ui/bento";
 import { Unavailable } from "../../shared/ui/Figure";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/States";
@@ -105,6 +107,7 @@ export function SourcesScreen() {
   const sources = useSources();
   useEffect(() => { document.title = "Sources and PAN vault · Alterfolio"; }, []);
   const profiles = sources.data ?? [];
+  const maskedPans = [...new Set(profiles.flatMap((p) => (p.pan_masked ? [p.pan_masked] : [])))];
   return (
     <>
       <div className="title"><h1>Sources &amp; PAN vault</h1><span className="sub">The accounts you want counted</span></div>
@@ -112,6 +115,12 @@ export function SourcesScreen() {
         No public service can list your accounts, so you add them here. Balances are what you type, shown with their date and never
         guessed. Trades come from <Link to="/upload">uploaded tradebooks</Link>. Only the masked PAN is kept.
       </p>
+      <div className="privacy" role="note" aria-label="Privacy">
+        <LockKey size={20} aria-hidden />
+        <strong>Ephemeral password</strong>
+        <span>A CAS password unlocks the file once and is never stored or logged.</span>
+        <Pill tone="ok">{maskedPans.length > 0 ? `Masked PAN only: ${maskedPans.join(", ")}` : "Masked PAN only, in the form XXXXX1234E"}</Pill>
+      </div>
       {sources.isPending && <Skeleton label="Fetching your sources" rows={3} />}
       {sources.isError && <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />}
       {sources.isSuccess && profiles.length === 0 && <EmptyState title="No profile yet."><p>Add a profile first, then the accounts that belong to it.</p></EmptyState>}

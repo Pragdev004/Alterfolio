@@ -18,7 +18,7 @@ const answer = { text: "Bias cost is shown.", citations: [], verified: true, as_
 async function openDrawer(tab?: string) {
   serve("full");
   renderApp("/trips");
-  await userEvent.click(screen.getByRole("button", { name: "Open Copilot" }));
+  await userEvent.click(screen.getByRole("button", { name: "Ask About Your Numbers" }));
   const drawer = await screen.findByRole("complementary", { name: "Copilot" });
   if (tab) await userEvent.click(within(drawer).getByRole("tab", { name: tab }));
   return drawer;

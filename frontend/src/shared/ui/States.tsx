@@ -1,3 +1,4 @@
+import { WifiSlash } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { ApiError, errorCopy } from "../api/errors";
@@ -25,8 +26,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 export function ErrorState({ error, onRetry, children }: { error: unknown; onRetry?: () => void; children?: ReactNode }) {
   const copy = errorCopy(error);
   const code = error instanceof ApiError && error.code ? error.code : null;
+  const offline = error instanceof ApiError && error.kind === "network";
   return (
-    <div className="state" role="alert">
+    <div className={offline ? "state state-hero state-offline" : "state"} role="alert">
+      {offline && <WifiSlash className="state-ico" size={28} aria-hidden />}
       <h2>{copy.title}</h2>
       <p>{copy.body}</p>
       {error instanceof ApiError && error.kind === "client" && error.message && <p className="reason">Server said: {error.message}</p>}

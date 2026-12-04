@@ -36,6 +36,10 @@ backend/tests/fixtures/tradebook_demo.csv
 # Market-data cache of the real-data demo (Feature 012)
 backend/.cache/
 
+# Database dumps and review screenshots are local only (a dump holds the real ledger)
+deploy/backups/
+frontend/.review-shots/
+
 # Real-data demo reports hold personal trade figures (Feature 012)
 docs/reports/demo-real-*
 tools/mods/model-router/tsconfig.json

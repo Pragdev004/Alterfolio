@@ -1,11 +1,13 @@
+import { Compass } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
-
-import { EmptyState } from "../shared/ui/States";
 
 export function NotFound() {
   return (
-    <EmptyState title="There is nothing at this address.">
-      <p><Link to="/trips">Go to Trips</Link>.</p>
-    </EmptyState>
+    <div className="state state-hero">
+      <Compass className="state-ico" size={28} aria-hidden />
+      <h2>There is nothing at this address.</h2>
+      <p>The link may be mistyped or may have moved. Your ledger is untouched.</p>
+      <p><Link className="btn" to="/overview">Go to Overview</Link> <Link className="card-link" to="/upload">Add trades</Link></p>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { useImportStatus } from "../api/queries";
+import { Pill } from "./bento";
 
 /** Rejected rows are never silent: while any import row was rejected, the figures on this screen may be wrong. */
 export function RejectedRowsWarning() {
@@ -9,18 +10,25 @@ export function RejectedRowsWarning() {
   const gap = status.data?.gap_text;
   if (!warning && !gap) return null;
   return (
-    <>
+    <div className="notices">
       {warning && (
-        <p className="warn" role="alert">
-          <strong>{warning}.</strong> <Link to={{ pathname: "/upload", hash: "previous" }}>See the upload results</Link>
-        </p>
+        <div className="notice" role="alert">
+          <Pill tone="flag">Rejected rows</Pill>
+          <strong>{warning}.</strong>
+          <Link to={{ pathname: "/upload", hash: "previous" }}>See the upload results</Link>
+        </div>
       )}
       {gap && (
-        <p className="warn" role="note">
-          <strong>{gap}</strong> <Link to={{ pathname: "/upload", hash: "previous" }}>See what your uploads cover</Link>
-        </p>
+        <div className="notice" role="note">
+          <Pill tone="flag">Coverage gap</Pill>
+          <details>
+            <summary>View details</summary>
+            <p>{gap}</p>
+          </details>
+          <Link to={{ pathname: "/upload", hash: "previous" }}>See what your uploads cover</Link>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -32,9 +40,10 @@ export const clockTime = (at: number) => CLOCK.format(new Date(at));
 /** A refresh failed but the last good figures are still on screen: say so instead of blanking or alarming. */
 export function RefreshFailed({ at, onRetry }: { at: number; onRetry?: () => void }) {
   return (
-    <p className="warn" role="status">
-      Couldn&apos;t refresh. Showing figures from {clockTime(at)}.{" "}
+    <div className="notice" role="status">
+      <Pill tone="flag">Stale</Pill>
+      <span>Couldn&apos;t refresh. Showing figures from {clockTime(at)}.</span>
       {onRetry && <button type="button" className="btn-link" onClick={onRetry}>Try again</button>}
-    </p>
+    </div>
   );
 }

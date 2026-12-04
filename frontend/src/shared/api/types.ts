@@ -54,3 +54,8 @@ export type CasLatestOut = S["CasLatestOut"];
 export type CasSnapshotOut = S["CasSnapshotOut"];
 export type ChecklistAuditOut = S["ChecklistAuditOut"];
 export type ChecklistHoldingOut = S["ChecklistHoldingOut"];
+export type ChargesOut = S["ChargesOut"];
+export type ChargeTotals = S["ChargeTotalsOut"];
+
+/** The body of `POST /trades` (a new manual trade). Decimals travel as strings, never numbers. */
+export type TradeInBody = S["TradeIn"];

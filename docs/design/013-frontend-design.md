@@ -133,3 +133,33 @@ percentiles; `excess_direction`; null counts for Unavailable outcomes; ticker + 
 (one `quant/` field retained: the drawn portfolio returns); no "server's own text" footer in the product.
 7. **Phone tables** are compact two-line rows (title + status/value, then one line of figures), never a label per field.
 8. The hatch for Unavailable is a meaning marker, not decoration (the design detector flags repeating gradients as advisory).
+
+## 9. Dark bento direction (plan 022, owner request 2026-12-04)
+Status: BUILT locally, awaiting owner review in the browser. **This section supersedes the visual direction in sections 2 and 3**
+(light default, ruled paper, no cards, radius 0, blue and orange). Everything about honesty, states and accessibility still holds.
+- **Look:** dark by default, light kept as `data-theme="light"`. Canvas `#0C0D0F`, card `#151619`, 20px radius, 1px `rgba(255,255,255,.06)`
+  border; accent periwinkle `#6EA8FE`, mint `#4ADE80` for verified, amber `#FBBF24` for flags. One radius rule: cards 20, controls 12, pills full.
+  Source Sans 3 stays (self-hosted, tabular numerals). Contrast of every pair is asserted in `tokens.test.ts` for both themes.
+- **Shell:** 72px icon rail (Overview, Audit & Holdings, Sources & CAS Vault, Trade Upload & Coverage; Copilot and the shortcuts setting at the
+  foot; tooltips; a bottom bar on phones), a top bar (page title, search, trust pills), and a dismissible strip that says what the product does.
+  Icons: Phosphor, one family. `/audit` is an alias of Audit & Holdings.
+- **Grid:** 12 columns from 1100px, 6 from 700px, 1 below. Overview is hero (8) + coverage (4), then Copilot, charges ring, audit readiness (4 each).
+- **Honesty rules kept:** the frontend never formats or computes a number; a missing value is the word Unavailable and the server's reason.
+  Where the owner's brief asked for data the API does not have, the card says so instead of inventing it: period pills 1M/6M/1Y are disabled
+  (no period history endpoint); no composite "ledger integrity score" (the meter shows checklist counts); applied corporate actions are
+  Unavailable (no endpoint); the 10Y G-Sec value appears only when a holding's earnings-yield check carries it, else the server's sentence.
+- **Refused here, unchanged:** advice or BUY/SELL wording, decorative numbers, a starter question that sends itself (starters fill the box;
+  nothing reaches a model until Ask is pressed, and Preview shows the exact payload first).
+- **Still open:** Playwright specs not re-run (no browser installed); `check:types` reports `schema.d.ts` stale (pre-existing, regenerate with
+  `npm run gen:openapi && npm run gen:types`).
+
+## 10. Themes, profile, Log trade and motion (plan 023)
+Light is now a first-class theme beside dark (header toggle, profile panel, System option, no flash on load); section 9's "light kept as a
+preference" is superseded. A profile slide-over holds name, label, initials, theme, reduced motion and landing view in `localStorage` only.
+Log trade is a dialog on the existing `POST /trades`; typed fees are used as entered. Motion is opacity and transform only, honours the profile
+switch and the OS setting, and never counts a number up (the frontend does not format or compute figures).
+
+## 11. Guided navigation and plain English (plan 024)
+The rail is labeled (220px, collapsible to 72px, labeled bottom bar on phones) with a hint under each destination and "Ask About Your Numbers" for the
+Copilot. `TermHint` glossary popovers and a one-line summary on each card explain terms in place. Overview opens with a "Your portfolio checklist" card
+built only from API state; unavailable values state a reason and a next step. Meaning never rests on colour alone: every pill has an icon and words.
