@@ -8,6 +8,25 @@ from pydantic import BaseModel, Field, SecretStr
 from app.schemas.imports import RejectedRowOut
 
 
+class GuideCopyOut(BaseModel):
+    label: str
+    value: str
+
+
+class GuideStepOut(BaseModel):
+    title: str
+    body: str
+    url: str | None
+    copies: list[GuideCopyOut]  # (not `copy`: that name belongs to pydantic)
+
+
+class OwnAppIn(BaseModel):
+    """The user's own app at the broker. The secret is a `SecretStr`: it is never returned, logged or echoed in an error."""
+
+    api_key: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_\-]+$")
+    api_secret: SecretStr = Field(min_length=8, max_length=128)
+
+
 class BrokerOut(BaseModel):
     code: str
     name: str
@@ -22,6 +41,7 @@ class BrokerOut(BaseModel):
     connected: bool
     connected_text: str | None
     last_sync_text: str | None
+    own_app_guide: list[GuideStepOut]  # empty when the server's app is the only way
     history_url: str | None  # the broker's own page for older trades; None when the API already returns enough
     history_text: str | None
     needs_reconnect: bool  # the login has ended (or, for a daily-login broker, probably has): one click starts it again

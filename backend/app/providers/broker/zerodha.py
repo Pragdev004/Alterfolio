@@ -14,7 +14,7 @@ from app.domain.secret import Secret
 from app.domain.timezones import IST
 from app.providers.broker.port import (
     BAD_CREDENTIALS, UNEXPECTED_RESPONSE, Authorise, BrokerFailure, BrokerInfo, BrokerSession, BrokerTrade, Credentials,
-    HttpJson, TradesResult,
+    GuideStep, HttpJson, TradesResult,
 )
 
 _LOGIN = "https://kite.zerodha.com/connect/login"
@@ -26,6 +26,16 @@ INFO = BrokerInfo(
     limit_text="Kite Connect returns only today's trades. Older trades still come from your Console tradebook file.",
     setup_text="Create a free personal app at developers.kite.trade and set its redirect address to the one shown below.",
     setup_url="https://developers.kite.trade/apps", daily_login=True,
+    own_app_guide=(
+        GuideStep("Open Kite Connect and sign in", "Sign up with any email if you have no developer account. It is free and separate from your trading login.",
+                  url="https://developers.kite.trade/"),
+        GuideStep("Create a Personal app", "Choose the free Personal type and use these values. The Zerodha Client ID must be the account you will log in with at the end. Leave Postback URL empty.",
+                  url="https://developers.kite.trade/create",
+                  copy=(("App name", "Alterfolio"), ("Redirect URL", "{redirect_uri}"),
+                        ("Description", "Personal portfolio review. It reads my own trades only and never places orders."))),
+        GuideStep("Copy the API key and secret", "Open your new app on the Kite page. The key is shown and the secret is revealed with a click. Paste both below. Alterfolio keeps them in memory only, never shows them again and forgets them when the server restarts."),
+        GuideStep("Log in at Zerodha", "Click Authorise and log in on Zerodha's own page. If it says 'The user is not enabled for the app', the Client ID on your app is not the account you logged in with: edit the app or log in as that account. If it says the connect session expired, start again and finish within a few minutes."),
+    ),
     history_url="https://console.zerodha.com/reports/tradebook",
     history_help="Kite returns only today's trades. For your full history, download the Tradebook once from Console (Reports, Tradebook, segment Equity, pick a date range), then upload the file on the Upload screen. Alterfolio never logs in to Console for you.",
 )

@@ -105,12 +105,13 @@ class BrokerSyncService:
 
     # ---- connect, authorise ----------------------------------------------------------------------------------------
 
-    def connect(self, *, user_id: UUID, code: str, redirect_uri: str) -> Authorise:
-        """Step 2: start the broker's own login. The app's key and secret come from this server's settings, never from the user."""
+    def connect(self, *, user_id: UUID, code: str, redirect_uri: str, own_app: Credentials | None = None) -> Authorise:
+        """Step 2: start the broker's own login. Whose app: the one the user just gave (their own, from the guide), else the one this login
+        already holds (so Reconnect needs no typing), else this server's registered app. Keys and secrets stay in memory."""
         connector = self._connector(code)
-        creds = self._apps.get(code)
+        creds = own_app or self._store.credentials(user_id, code) or self._apps.get(code)
         if creds is None:
-            raise BrokerSyncError("not_configured", "This server has no registered app for this broker yet. The one-time setup is in docs/broker-app-registration.md.")
+            raise BrokerSyncError("not_configured", "No app is set up for this broker yet. Follow the guide to use your own, or see docs/broker-app-registration.md to register the server's.")
         state = self._new_state()
         step = connector.begin(creds, redirect_uri, state)
         if isinstance(step, BrokerFailure):
@@ -121,7 +122,7 @@ class BrokerSyncService:
     def complete(self, *, user_id: UUID, code: str, params: Mapping[str, str]) -> BrokerStatus:
         """The broker redirected back (or a token was pasted). When the broker echoes `state` it must match the one we issued."""
         connector = self._connector(code)
-        creds = self._apps.get(code)
+        creds = self._store.credentials(user_id, code)  # the app this login started with: the user's own or the server's
         pending = self._store.pending_state(user_id, code, self._clock())
         if creds is None or pending is None:
             raise BrokerSyncError("not_started", "Start from step 2: enter your details, then authorise.")

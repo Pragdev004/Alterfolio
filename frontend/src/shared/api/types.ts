@@ -45,11 +45,13 @@ export interface BrokerOut {
   connected: boolean;
   connected_text: string | null;
   last_sync_text: string | null;
+  own_app_guide: BrokerGuideStep[];
   history_url: string | null;
   history_text: string | null;
   needs_reconnect: boolean;
   reconnect_text: string | null;
 }
+export interface BrokerGuideStep { title: string; body: string; url: string | null; copies: { label: string; value: string }[] }
 export interface BrokerAuthoriseOut { kind: "redirect" | "paste"; url: string | null }
 export interface BrokerSyncOut {
   import_batch_id: string;

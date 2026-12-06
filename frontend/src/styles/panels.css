@@ -133,3 +133,15 @@
     .page-actions { margin-left: 0; }
   }
 }
+
+/* Feature 033: the live guide to making your own broker app */
+@layer bento {
+  .guide { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-2); }
+  .guide-step { border: 1px solid var(--card-border); border-radius: 12px; padding: var(--s-2) var(--s-3); }
+  .guide-step.current { border-color: var(--accent); }
+  .guide-step.done .guide-head { opacity: 0.7; }
+  .guide-head { display: flex; align-items: center; gap: var(--s-2); width: 100%; background: none; border: 0; padding: var(--s-1) 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .guide-head .node { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid currentColor; font-size: var(--t-sm, 0.8rem); }
+  .guide-step.current .guide-head .node { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .guide-body { padding: var(--s-2) 0 var(--s-1) calc(24px + var(--s-2)); }
+}

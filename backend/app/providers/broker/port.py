@@ -44,6 +44,16 @@ class BrokerFailure:
 
 
 @dataclass(frozen=True)
+class GuideStep:
+    """One step of the 'use your own app' guide, in words. `copy` holds (label, value) pairs the user copies; a value may contain `{redirect_uri}`."""
+
+    title: str
+    body: str
+    url: str | None = None
+    copy: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
 class BrokerInfo:
     """What the connect dialog needs to say, in words: how to connect, what to enter, and exactly what this broker can fetch."""
 
@@ -57,6 +67,7 @@ class BrokerInfo:
     setup_url: str | None = None
     history_url: str | None = None  # where the user downloads older trades by hand, when the API only returns today
     history_help: str | None = None  # the steps, in words
+    own_app_guide: tuple[GuideStep, ...] = ()  # how a user makes their own app at this broker; empty = the server's app is the only way
     daily_login: bool = False  # the login ends every morning (see `domain/broker_login.py`), so a reconnect is a daily step
 
 

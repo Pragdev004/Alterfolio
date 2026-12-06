@@ -3,20 +3,21 @@
 from urllib.parse import urlencode
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Body, Depends, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.api.brokers_presenter import present_broker, present_sync
 from app.api.deps import get_broker_service, get_current_user_id
 from app.domain.secret import Secret
-from app.schemas.brokers import AuthoriseOut, BrokerOut, SyncOut, TokenIn
+from app.providers.broker.port import Credentials
+from app.schemas.brokers import AuthoriseOut, BrokerOut, OwnAppIn, SyncOut, TokenIn
 from app.services.broker_sync import BrokerSyncError, BrokerSyncService
 
 router = APIRouter(prefix="/brokers")
 
 _STATUS = {"unknown_broker": 404, "not_connected": 409, "not_started": 409, "state_mismatch": 400, "not_a_token_broker": 422,
-           "token_expired": 409, "not_configured": 409}  # anything else a broker said is a bad gateway
+           "token_expired": 409, "not_configured": 409, "invalid_own_app": 422}  # anything else a broker said is a bad gateway
 
 
 async def broker_error(_: Request, exc: BrokerSyncError) -> JSONResponse:
@@ -41,10 +42,19 @@ def list_brokers(request: Request, user_id: UUID = Depends(get_current_user_id),
 
 
 @router.post("/{code}/connect", response_model=AuthoriseOut)
-def connect(code: str, request: Request, user_id: UUID = Depends(get_current_user_id),
+def connect(code: str, request: Request, body: dict | None = Body(default=None), user_id: UUID = Depends(get_current_user_id),
             service: BrokerSyncService = Depends(get_broker_service)):
-    """Step 2: start the broker's login with Alterfolio's own registered app. The user types no key and no secret."""
-    step = service.connect(user_id=user_id, code=code, redirect_uri=_redirect_uri(request, code))
+    """Step 2: start the broker's own login. With no body (or `{}`) it uses the app already held for this login, else the server's registered
+    app (no typing). With a key and secret it uses the user's own app, made from the guide; the secret is kept in memory only.
+    The body is checked here, not by FastAPI, because FastAPI's 422 quotes the whole body and that would echo the secret."""
+    creds = None
+    if body:
+        try:
+            own_app = OwnAppIn.model_validate(body)
+        except ValidationError:
+            raise BrokerSyncError("invalid_own_app", "The key or secret is not in the expected form. Copy each one again from your app's page.") from None
+        creds = Credentials(own_app.api_key, _secret(own_app.api_secret))
+    step = service.connect(user_id=user_id, code=code, redirect_uri=_redirect_uri(request, code), own_app=creds)
     return AuthoriseOut(kind=step.kind, url=step.url)
 
 

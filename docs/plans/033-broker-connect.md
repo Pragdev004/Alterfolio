@@ -65,6 +65,14 @@ Live spike not done (Kite field names, `redirect_params` state echo, trade-id ma
 prints the callback URL with its one-time `request_token`; it needs the API secret to be used, but a log filter is still worth adding.
 `schema.d.ts` is stale, so broker types are hand-written. Docker/compose has no `ALTERFOLIO_PUBLIC_BASE_URL` yet. Upstox, Fyers, Groww adapters not written.
 
+## Bring your own app, with a live guide (owner-approved 2026-12-06)
+Why: a Kite personal app only enables its owner, so other users hit "The user is not enabled for the app". No API creates an app and none is automated: the user makes
+their own free Personal app (about two minutes) and pastes its key and secret once. `POST /brokers/{code}/connect` takes an optional body `{api_key, api_secret}`;
+precedence: body, then the login's stored credentials (so Reconnect reuses them), then the server's app. The secret is a `SecretStr`/`Secret`, held in process
+memory only, never returned or logged, cleared on restart or Disconnect. `complete` now reads the stored credentials, not the server app. The guide text is the
+adapter's (`BrokerInfo.own_app_guide`, steps with copyable values; `{redirect_uri}` is filled by the presenter); the dialog ticks steps as the user goes and
+carries the two Zerodha errors users hit ("not enabled for the app", "expired connect session") with their fix. The server-app one-click path stays.
+
 ## Live sync and the history step (owner-approved 2026-12-06)
 History: Kite returns today's trades only and Console has no API, so full history is ONE tradebook upload. The connected row and the last dialog step show the
 server's `history_text` plus a Console link and a link to Upload. No Console login is automated: no password, TOTP or cookie is ever held.

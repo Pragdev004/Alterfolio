@@ -12,7 +12,7 @@ const ZERODHA: BrokerOut = {
   code: "zerodha", name: "Zerodha (Kite Connect)", auth: "redirect", fields: ["api_key", "api_secret"], history_days: 0,
   limit_text: "Kite Connect returns only today's trades.", setup_text: "Create an app.", setup_url: null, redirect_uri: "http://127.0.0.1:8000/brokers/zerodha/callback",
   configured: true, connected: false, connected_text: null, last_sync_text: null,
-  history_url: null, history_text: null, needs_reconnect: true, reconnect_text: "Your Zerodha (Kite Connect) login has expired. Reconnect to keep syncing.",
+  own_app_guide: [], history_url: null, history_text: null, needs_reconnect: true, reconnect_text: "Your Zerodha (Kite Connect) login has expired. Reconnect to keep syncing.",
 };
 const GROWW: BrokerOut = { ...ZERODHA, code: "groww", name: "Groww", auth: "paste", fields: ["access_token"], reconnect_text: "Your Groww login has expired. Reconnect to keep syncing." };
 const brokers = (list: BrokerOut[]) => server.use(http.get("*/brokers", () => HttpResponse.json(list)));

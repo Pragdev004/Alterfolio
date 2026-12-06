@@ -82,10 +82,15 @@ export const useBrokers = () =>
 
 const refreshBrokers = (client: ReturnType<typeof useQueryClient>) => client.invalidateQueries({ queryKey: ["brokers"] });
 
+export interface OwnAppArgs { code: string; api_key: string; api_secret: string }
+
 export function useConnectBroker() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (code: string) => postJson<BrokerAuthoriseOut>(`/brokers/${encodeURIComponent(code)}/connect`, {}), // no key or secret: the server holds the app's own
+    // A code alone: the server uses the app this login already holds, else its own (nothing typed). With a key and secret: the user's own app, kept in server memory only.
+    mutationFn: (arg: string | OwnAppArgs) => typeof arg === "string"
+      ? postJson<BrokerAuthoriseOut>(`/brokers/${encodeURIComponent(arg)}/connect`, {})
+      : postJson<BrokerAuthoriseOut>(`/brokers/${encodeURIComponent(arg.code)}/connect`, { api_key: arg.api_key, api_secret: arg.api_secret }),
     onSettled: () => refreshBrokers(client),
   });
 }

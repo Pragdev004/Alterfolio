@@ -12,7 +12,7 @@ const ZERODHA: BrokerOut = {
   code: "zerodha", name: "Zerodha (Kite Connect)", auth: "redirect", fields: ["api_key", "api_secret"], history_days: 0,
   limit_text: "Kite Connect returns only today's trades.", setup_text: "Create an app.", setup_url: null, redirect_uri: "http://127.0.0.1:8000/brokers/zerodha/callback",
   configured: true, connected: true, connected_text: "Authorised 7 Dec 2026, 09:20 IST", last_sync_text: "Last sync 7 Dec 2026, 09:21 IST: 1 new trade added.",
-  history_url: "https://console.zerodha.com/reports/tradebook",
+  own_app_guide: [], history_url: "https://console.zerodha.com/reports/tradebook",
   history_text: "Kite returns only today's trades. For your full history, download the Tradebook once from Console, then upload the file on the Upload screen.",
   needs_reconnect: false, reconnect_text: null,
 };

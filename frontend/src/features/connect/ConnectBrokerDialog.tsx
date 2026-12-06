@@ -7,6 +7,7 @@ import type { BrokerOut } from "../../shared/api/types";
 import { fadeOut, popOut, useExit, type Leave } from "../../shared/ui/exitMotion";
 import { useDialog } from "../../shared/ui/useDialog";
 import { HistoryStep } from "./HistoryStep";
+import { OwnAppGuide } from "./OwnAppGuide";
 import { SyncNow } from "./SyncNow";
 
 const LABELS = ["Choose", "Connect", "Authorise"] as const;
@@ -29,10 +30,16 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
   const list = brokers.data ?? [];
   const broker: BrokerOut | undefined = list.find((b) => b.code === code);
   const live = broker?.connected === true;
+  const [own, setOwn] = useState(false);
+  const guided = (broker?.own_app_guide.length ?? 0) > 0;
+  const showGuide = broker?.auth === "redirect" && guided && (!broker.configured || own); // no server app, or the user's account is not the server app's owner
 
   const submitConnect = (e: React.FormEvent) => {
     e.preventDefault();
     if (broker?.configured) connect.mutate(broker.code, { onSuccess: () => setStep(3) });
+  };
+  const submitOwn = (api_key: string, api_secret: string) => {
+    if (broker) connect.mutate({ code: broker.code, api_key, api_secret }, { onSuccess: () => setStep(3) });
   };
   const submitToken = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,12 +85,23 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
             </>
           )}
 
-          {step === 2 && broker && (
+          {step === 2 && broker && showGuide && (
+            <>
+              <OwnAppGuide broker={broker} pending={connect.isPending} error={connect.isError ? reason(connect.error) : null} onSubmit={submitOwn} />
+              <div className="modal-actions">
+                {broker.configured && <button type="button" className="btn-link" onClick={() => setOwn(false)}>Use the one-click login instead</button>}
+                <button type="button" className="btn-link" onClick={() => setStep(1)}>Back</button>
+              </div>
+            </>
+          )}
+
+          {step === 2 && broker && !showGuide && (
             <form onSubmit={broker.auth === "redirect" ? submitConnect : (e) => { e.preventDefault(); setStep(3); }} aria-label={`Connect ${broker.name}`}>
               {broker.auth === "redirect" && broker.configured && (
                 <>
                   <p>Alterfolio will open {broker.name}'s own login page. You type no key and no secret, and Alterfolio never sees your password.</p>
                   <p className="strip-note">It can read your trades only: it has no way to place an order. {broker.limit_text}</p>
+                  {guided && <p><button type="button" className="btn-link" onClick={() => setOwn(true)}>Logging in with a different {broker.name.split(" ")[0]} account? Use your own app</button></p>}
                 </>
               )}
               {broker.auth === "redirect" && !broker.configured && (
@@ -126,6 +144,7 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
               <div>
                 <p>You will go to {broker.name}'s own login page. Alterfolio never sees your password, and it can read your trades only: it has no way to place an order.</p>
                 <p className="strip-note">After you log in, {broker.name} sends you back here to sync.</p>
+                {guided && <p className="strip-note">{broker.own_app_guide[broker.own_app_guide.length - 1]!.body}</p>}
                 <ConnectedLink broker={broker} url={connect.data?.url ?? null} />
                 <div className="modal-actions"><button type="button" className="btn-link" onClick={() => setStep(2)}>Back</button></div>
               </div>
