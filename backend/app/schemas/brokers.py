@@ -22,6 +22,8 @@ class BrokerOut(BaseModel):
     connected: bool
     connected_text: str | None
     last_sync_text: str | None
+    needs_reconnect: bool  # the login has ended (or, for a daily-login broker, probably has): one click starts it again
+    reconnect_text: str | None
 
 
 class TokenIn(BaseModel):

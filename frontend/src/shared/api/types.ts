@@ -45,6 +45,8 @@ export interface BrokerOut {
   connected: boolean;
   connected_text: string | null;
   last_sync_text: string | null;
+  needs_reconnect: boolean;
+  reconnect_text: string | null;
 }
 export interface BrokerAuthoriseOut { kind: "redirect" | "paste"; url: string | null }
 export interface BrokerSyncOut {

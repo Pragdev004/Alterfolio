@@ -9,6 +9,7 @@ import { LogTradeButton, LogTradeDialog } from "../features/trade/LogTradeDialog
 import { CopilotContext, type CopilotPreset } from "./copilotContext";
 import { ProfilePill, ThemeToggle } from "./HeaderControls";
 import { LogTradeContext } from "./logTradeContext";
+import { ReconnectBanner } from "../features/connect/ReconnectBanner";
 import { NoticeBar } from "./NoticeBar";
 import { OrientationStrip } from "./OrientationStrip";
 import { useGShortcutsSetting, useSidebarCollapsed } from "./preferences";
@@ -125,6 +126,7 @@ export function AppShell() {
             </div>
           </header>
           <NoticeBar />
+          <ReconnectBanner />
           {pathname !== "/overview" && <OrientationStrip />}
           {here && here.tabs.length > 0 && (
             <nav className="subnav" aria-label={`${here.label} sections`}>

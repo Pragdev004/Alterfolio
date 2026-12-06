@@ -31,6 +31,7 @@ class _Entry:
     session: BrokerSession | None = None
     connected_at: datetime | None = None
     last_sync: SyncSummary | None = None
+    lapsed_at: datetime | None = None  # a broker call said the login had ended; cleared by the next successful authorisation
 
 
 class BrokerSessions:
@@ -61,7 +62,7 @@ class BrokerSessions:
 
     def connect(self, user_id: UUID, broker: str, session: BrokerSession, at: datetime) -> None:
         with self._lock:
-            self._put(user_id, broker, session=session, connected_at=at, state=None, state_at=None)
+            self._put(user_id, broker, session=session, connected_at=at, state=None, state_at=None, lapsed_at=None)
 
     def session(self, user_id: UUID, broker: str) -> BrokerSession | None:
         with self._lock:
@@ -79,10 +80,14 @@ class BrokerSessions:
         with self._lock:
             self._put(user_id, broker, last_sync=summary)
 
-    def drop_session(self, user_id: UUID, broker: str) -> None:
-        """The login lapsed: forget the token, keep the key and secret so authorising again is one step."""
+    def drop_session(self, user_id: UUID, broker: str, at: datetime) -> None:
+        """The login lapsed: forget the token, keep the key and secret so authorising again is one step, and remember when."""
         with self._lock:
-            self._put(user_id, broker, session=None, connected_at=None)
+            self._put(user_id, broker, session=None, connected_at=None, lapsed_at=at)
+
+    def lapsed_at(self, user_id: UUID, broker: str) -> datetime | None:
+        with self._lock:
+            return self._get(user_id, broker).lapsed_at
 
     def forget(self, user_id: UUID, broker: str) -> None:
         with self._lock:

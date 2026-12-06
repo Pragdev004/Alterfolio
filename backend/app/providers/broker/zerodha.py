@@ -25,7 +25,7 @@ INFO = BrokerInfo(
     code="zerodha", name="Zerodha (Kite Connect)", auth="redirect", fields=("api_key", "api_secret"), history_days=0,
     limit_text="Kite Connect returns only today's trades. Older trades still come from your Console tradebook file.",
     setup_text="Create a free personal app at developers.kite.trade and set its redirect address to the one shown below.",
-    setup_url="https://developers.kite.trade/apps",
+    setup_url="https://developers.kite.trade/apps", daily_login=True,
 )
 
 

@@ -18,6 +18,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from app.domain import limits
+from app.domain.broker_login import daily_login_lapsed
 from app.domain.numeric import MAX_AMOUNT, SCALE
 from app.domain.secret import Secret
 from app.domain.timezones import IST
@@ -50,6 +51,7 @@ class BrokerStatus:
     connected: bool
     connected_at: datetime | None
     last_sync: SyncSummary | None
+    reconnect: str | None = None  # 'expired' (a broker call said so) or 'daily' (a daily login past its reset); None = nothing to do
 
 
 @dataclass(frozen=True)
@@ -90,8 +92,16 @@ class BrokerSyncService:
         for c in self._connectors.values():
             at = self._store.connected_at(user_id, c.info.code)
             configured = c.info.auth == "paste" or c.info.code in self._apps
-            out.append(BrokerStatus(c.info, configured, at is not None, at, self._store.last_sync(user_id, c.info.code)))
+            out.append(BrokerStatus(c.info, configured, at is not None, at, self._store.last_sync(user_id, c.info.code),
+                                    self._reconnect(user_id, c.info, at)))
         return out
+
+    def _reconnect(self, user_id: UUID, info: BrokerInfo, connected_at: datetime | None) -> str | None:
+        if self._store.lapsed_at(user_id, info.code) is not None:
+            return "expired"
+        if info.daily_login and connected_at is not None and daily_login_lapsed(connected_at, self._clock()):
+            return "daily"
+        return None
 
     # ---- connect, authorise ----------------------------------------------------------------------------------------
 
@@ -153,7 +163,7 @@ class BrokerSyncService:
         fetched = connector.fetch_trades(session, start, today)
         if isinstance(fetched, BrokerFailure):
             if fetched.code == TOKEN_EXPIRED:
-                self._store.drop_session(user_id, code)  # the key and secret stay: authorising again is one step
+                self._store.drop_session(user_id, code, self._clock())  # the key and secret stay: authorising again is one step
             raise BrokerSyncError(fetched.code, fetched.message)
         broker = connector.info.code.upper()
         rows, rejections = self._rows(user_id, broker, fetched.trades)

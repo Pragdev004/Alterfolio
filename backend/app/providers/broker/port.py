@@ -55,6 +55,7 @@ class BrokerInfo:
     limit_text: str  # the honest limit, shown before connecting
     setup_text: str  # the one-time setup at the broker
     setup_url: str | None = None
+    daily_login: bool = False  # the login ends every morning (see `domain/broker_login.py`), so a reconnect is a daily step
 
 
 @dataclass(frozen=True)

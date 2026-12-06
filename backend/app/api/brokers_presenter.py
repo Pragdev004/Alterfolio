@@ -20,6 +20,14 @@ def sync_sentence(imported: int, duplicates: int, rejected: int, ignored: int) -
     return ", ".join(parts) + "."
 
 
+def reconnect_sentence(name: str, reason: str | None) -> str | None:
+    if reason == "expired":
+        return f"Your {name} login has expired. Reconnect to keep syncing."
+    if reason == "daily":
+        return f"{name} logins end every morning, so yours has probably expired. Reconnect to keep syncing."
+    return None
+
+
 def present_broker(s: BrokerStatus, redirect_uri: str) -> BrokerOut:
     last: SyncSummary | None = s.last_sync
     return BrokerOut(
@@ -29,6 +37,7 @@ def present_broker(s: BrokerStatus, redirect_uri: str) -> BrokerOut:
         connected_text=None if s.connected_at is None else f"Authorised {format_datetime_ist(s.connected_at)}",
         last_sync_text=None if last is None else f"Last sync {format_datetime_ist(last.at)}: "
         + sync_sentence(last.imported, last.duplicates, last.rejected_total, last.ignored),
+        needs_reconnect=s.reconnect is not None, reconnect_text=reconnect_sentence(s.info.name, s.reconnect),
     )
 
 

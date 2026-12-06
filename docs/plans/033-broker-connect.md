@@ -64,3 +64,9 @@ broker's limit in words. Account Aggregator is out of v1 (needs a regulated enti
 Live spike not done (Kite field names, `redirect_params` state echo, trade-id match with the Console CSV, ISIN presence). The uvicorn access log
 prints the callback URL with its one-time `request_token`; it needs the API secret to be used, but a log filter is still worth adding.
 `schema.d.ts` is stale, so broker types are hand-written. Docker/compose has no `ALTERFOLIO_PUBLIC_BASE_URL` yet. Upstox, Fyers, Groww adapters not written.
+
+## Reconnect banner (2026-12-06)
+A login that ended shows a banner on every screen with one Reconnect click (starts the broker's own login; a token broker opens the dialog). The server
+says when: `expired` (a broker call returned `token_expired`; remembered in memory as `lapsed_at`, cleared by the next authorisation) or `daily` (a broker
+with `daily_login` past the first 06:00 IST after it was authorised, `domain/broker_login.py`). The 06:00 rule is from public docs, NOT live-verified, so
+its sentence says "probably". `GET /brokers` gains `needs_reconnect` and `reconnect_text`; the list refetches every 5 minutes. Nothing re-syncs by itself.
