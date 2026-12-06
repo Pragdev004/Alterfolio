@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { useBrokers, useDisconnectBroker } from "../../shared/api/queries";
 import { Pill } from "../../shared/ui/bento";
 import { ConnectBrokerDialog } from "./ConnectBrokerDialog";
+import { HistoryStep } from "./HistoryStep";
 import { SyncNow } from "./SyncNow";
 
 /** What the page says when the broker's login sends the browser back with a stable result code (never a token or a server message). */
@@ -52,6 +53,7 @@ export function BrokerPanel() {
                 <p className="strip-note">{b.limit_text}</p>
                 {b.connected_text && <p className="strip-note">{b.connected_text}</p>}
                 {b.last_sync_text && <p className="strip-note">{b.last_sync_text}</p>}
+                {b.connected && <HistoryStep broker={b} />}
               </div>
               <div className="broker-actions">
                 {b.connected && <SyncNow code={b.code} name={b.name} />}

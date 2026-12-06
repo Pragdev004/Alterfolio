@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     # Alterfolio's OWN registered app per broker (Feature 033), set once in backend/.env: users never type a key, they only log in at the broker.
     zerodha_api_key: str | None = None
     zerodha_api_secret: SecretStr | None = None
+    broker_autosync: bool = True  # sync authorised brokers once a minute while the market is open (Feature 033)
     # Sign-in (Feature 034). Optional: with no cookie the app is the single local user, as before, unless auth_required is set.
     otp_provider: str = "console"  # "console" prints the code in the server window (free, local only); "live" uses the SMTP / Twilio settings below
     auth_secret: SecretStr | None = None  # keys the code hashes; unset = a random per-process secret (pending codes do not survive a restart)

@@ -65,6 +65,14 @@ Live spike not done (Kite field names, `redirect_params` state echo, trade-id ma
 prints the callback URL with its one-time `request_token`; it needs the API secret to be used, but a log filter is still worth adding.
 `schema.d.ts` is stale, so broker types are hand-written. Docker/compose has no `ALTERFOLIO_PUBLIC_BASE_URL` yet. Upstox, Fyers, Groww adapters not written.
 
+## Live sync and the history step (owner-approved 2026-12-06)
+History: Kite returns today's trades only and Console has no API, so full history is ONE tradebook upload. The connected row and the last dialog step show the
+server's `history_text` plus a Console link and a link to Upload. No Console login is automated: no password, TOTP or cookie is ever held.
+Live: `services/broker_autosync.py`, a deterministic job (not an AI agent). While the market is OPEN (`domain/pacing`) it syncs every authorised
+(user, broker) once a minute; the ledger dedupes by trade id. `token_expired` stops it for that login and shows the reconnect banner; `rate_limited`
+cools that login for 5 minutes; other failures are skipped with no detail logged. Needs a live process and a morning login. The frontend refetches the
+ledger-derived queries when a broker's last-sync text changes. Setting `ALTERFOLIO_BROKER_AUTOSYNC` (default on). Not built: holdings comparison.
+
 ## Reconnect banner (2026-12-06)
 A login that ended shows a banner on every screen with one Reconnect click (starts the broker's own login; a token broker opens the dialog). The server
 says when: `expired` (a broker call returned `token_expired`; remembered in memory as `lapsed_at`, cleared by the next authorisation) or `daily` (a broker

@@ -37,6 +37,7 @@ def present_broker(s: BrokerStatus, redirect_uri: str) -> BrokerOut:
         connected_text=None if s.connected_at is None else f"Authorised {format_datetime_ist(s.connected_at)}",
         last_sync_text=None if last is None else f"Last sync {format_datetime_ist(last.at)}: "
         + sync_sentence(last.imported, last.duplicates, last.rejected_total, last.ignored),
+        history_url=s.info.history_url, history_text=s.info.history_help,
         needs_reconnect=s.reconnect is not None, reconnect_text=reconnect_sentence(s.info.name, s.reconnect),
     )
 

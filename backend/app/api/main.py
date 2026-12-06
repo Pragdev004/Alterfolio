@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -18,6 +20,9 @@ from app.domain.secret import Secret
 from app.providers.broker.http import BrokerHttp
 from app.providers.broker.port import Credentials
 from app.providers.broker.registry import default_connectors
+from app.api.deps import build_broker_service
+from app.domain.pacing import OPEN_REFRESH_SECONDS
+from app.services.broker_autosync import BrokerAutoSync
 from app.services.broker_sessions import BrokerSessions
 from app.services.auth import AuthError
 from app.services.broker_sync import BrokerSyncError
@@ -60,6 +65,14 @@ async def _ledger_error(_: Request, exc: LedgerError) -> JSONResponse:
     return JSONResponse(
         status_code=status, content={"detail": {"code": exc.code, "message": str(exc)}}
     )
+
+
+async def _autosync_loop(app: FastAPI) -> None:
+    """Feature 033: once a minute, sync every authorised broker while the market is open (the job itself checks the market)."""
+    job = BrokerAutoSync(app.state.broker_sessions, app.state.session_factory, lambda s: build_broker_service(app.state, s), app.state.clock)
+    while True:
+        await asyncio.sleep(OPEN_REFRESH_SECONDS)
+        await asyncio.to_thread(job.run_once)
 
 
 def create_app(
@@ -107,12 +120,17 @@ def create_app(
         seed_user = False
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(app: FastAPI):
         if seed_user:
             with session_factory() as session:
                 ensure_user(session, settings.user_id)
                 session.commit()
+        task = asyncio.create_task(_autosync_loop(app)) if settings.broker_autosync else None
         yield
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(title="Alterfolio V2", lifespan=lifespan)
     app.state.session_factory = session_factory

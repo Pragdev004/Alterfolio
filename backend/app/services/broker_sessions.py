@@ -89,6 +89,11 @@ class BrokerSessions:
         with self._lock:
             return self._get(user_id, broker).lapsed_at
 
+    def active(self) -> list[tuple[UUID, str]]:
+        """Every (user, broker) that holds a login right now."""
+        with self._lock:
+            return [key for key, e in self._entries.items() if e.session is not None]
+
     def forget(self, user_id: UUID, broker: str) -> None:
         with self._lock:
             self._entries.pop((user_id, broker), None)

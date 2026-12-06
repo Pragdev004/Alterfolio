@@ -55,6 +55,8 @@ class BrokerInfo:
     limit_text: str  # the honest limit, shown before connecting
     setup_text: str  # the one-time setup at the broker
     setup_url: str | None = None
+    history_url: str | None = None  # where the user downloads older trades by hand, when the API only returns today
+    history_help: str | None = None  # the steps, in words
     daily_login: bool = False  # the login ends every morning (see `domain/broker_login.py`), so a reconnect is a daily step
 
 

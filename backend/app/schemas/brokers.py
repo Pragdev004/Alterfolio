@@ -22,6 +22,8 @@ class BrokerOut(BaseModel):
     connected: bool
     connected_text: str | None
     last_sync_text: str | None
+    history_url: str | None  # the broker's own page for older trades; None when the API already returns enough
+    history_text: str | None
     needs_reconnect: bool  # the login has ended (or, for a daily-login broker, probably has): one click starts it again
     reconnect_text: str | None
 

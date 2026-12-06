@@ -106,3 +106,9 @@ def test_a_network_error_is_unavailable():
         raise httpx.ConnectError("down")
 
     assert connector(boom).fetch_trades(SESSION, TODAY, TODAY) == BrokerFailure.of(UNAVAILABLE)
+
+
+def test_the_history_step_points_at_consoles_tradebook_and_says_nothing_logs_in_for_you():
+    from app.providers.broker.zerodha import INFO
+    assert INFO.history_url == "https://console.zerodha.com/reports/tradebook"
+    assert "never logs in to Console" in INFO.history_help and "Upload" in INFO.history_help

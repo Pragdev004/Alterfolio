@@ -45,6 +45,8 @@ export interface BrokerOut {
   connected: boolean;
   connected_text: string | null;
   last_sync_text: string | null;
+  history_url: string | null;
+  history_text: string | null;
   needs_reconnect: boolean;
   reconnect_text: string | null;
 }

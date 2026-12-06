@@ -6,6 +6,7 @@ import { useBrokers, useConnectBroker, usePasteBrokerToken } from "../../shared/
 import type { BrokerOut } from "../../shared/api/types";
 import { fadeOut, popOut, useExit, type Leave } from "../../shared/ui/exitMotion";
 import { useDialog } from "../../shared/ui/useDialog";
+import { HistoryStep } from "./HistoryStep";
 import { SyncNow } from "./SyncNow";
 
 const LABELS = ["Choose", "Connect", "Authorise"] as const;
@@ -118,6 +119,7 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
               <div role="status">
                 <p><strong>{broker.name} is authorised.</strong> {broker.connected_text}</p>
                 <SyncNow code={broker.code} name={broker.name} />
+                <HistoryStep broker={broker} />
                 <div className="modal-actions"><button type="button" className="btn-link" onClick={close}>Done</button></div>
               </div>
             ) : broker.auth === "redirect" ? (

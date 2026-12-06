@@ -77,7 +77,8 @@ export function useImportTradebook() {
 /** Feature 033: connect a broker instead of uploading a file. Keys, secrets and tokens are sent once and never read back. */
 export const useBrokers = () =>
   useQuery({ queryKey: ["brokers"], queryFn: ({ signal }) => getJson<BrokerOut[]>("/brokers", {}, signal), staleTime: 15_000,
-    refetchInterval: 5 * 60_000, refetchIntervalInBackground: false }); // a daily login can lapse while the app stays open
+    // a daily login can lapse while the app stays open; with a broker authorised the server syncs each minute, so look as often
+    refetchInterval: (query) => (query.state.data?.some((b) => b.connected) ? 60_000 : 5 * 60_000), refetchIntervalInBackground: false });
 
 const refreshBrokers = (client: ReturnType<typeof useQueryClient>) => client.invalidateQueries({ queryKey: ["brokers"] });
 

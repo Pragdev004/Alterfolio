@@ -13,7 +13,7 @@ const ZERODHA: BrokerOut = {
   limit_text: "Kite Connect returns only today's trades. Older trades still come from your Console tradebook file.",
   setup_text: "Create a free personal app at developers.kite.trade and set its redirect address to the one shown below.",
   setup_url: "https://developers.kite.trade/apps", redirect_uri: "http://127.0.0.1:8000/brokers/zerodha/callback",
-  configured: true, connected: false, connected_text: null, last_sync_text: null, needs_reconnect: false, reconnect_text: null,
+  configured: true, connected: false, connected_text: null, last_sync_text: null, history_url: null, history_text: null, needs_reconnect: false, reconnect_text: null,
 };
 const UNSET: BrokerOut = { ...ZERODHA, configured: false };
 const GROWW: BrokerOut = { ...ZERODHA, code: "groww", name: "Groww", auth: "paste", fields: ["access_token"], setup_url: null, limit_text: "Today's trades only.", setup_text: "Make a token in Groww settings." };

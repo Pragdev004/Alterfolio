@@ -68,10 +68,14 @@ def get_import_service(request: Request, session: Session = Depends(get_session)
     )
 
 
-def get_broker_service(request: Request, session: Session = Depends(get_session)) -> BrokerSyncService:
-    st = request.app.state
+def build_broker_service(st, session: Session) -> BrokerSyncService:
+    """One way to build the service, shared by the routes and the background sync job."""
     importer = TradebookImportService.for_session(session, clock=st.clock, id_factory=st.id_factory, corporate_actions=st.corporate_actions)
     return BrokerSyncService(st.broker_connectors, st.broker_apps, st.broker_sessions, importer, TradeRepository(session), clock=st.clock)
+
+
+def get_broker_service(request: Request, session: Session = Depends(get_session)) -> BrokerSyncService:
+    return build_broker_service(request.app.state, session)
 
 
 def get_source_service(request: Request, session: Session = Depends(get_session)) -> SourceService:

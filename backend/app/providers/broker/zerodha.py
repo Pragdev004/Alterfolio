@@ -26,6 +26,8 @@ INFO = BrokerInfo(
     limit_text="Kite Connect returns only today's trades. Older trades still come from your Console tradebook file.",
     setup_text="Create a free personal app at developers.kite.trade and set its redirect address to the one shown below.",
     setup_url="https://developers.kite.trade/apps", daily_login=True,
+    history_url="https://console.zerodha.com/reports/tradebook",
+    history_help="Kite returns only today's trades. For your full history, download the Tradebook once from Console (Reports, Tradebook, segment Equity, pick a date range), then upload the file on the Upload screen. Alterfolio never logs in to Console for you.",
 )
 
 

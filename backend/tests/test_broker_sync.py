@@ -263,3 +263,8 @@ def test_the_port_has_no_way_to_place_or_change_an_order():
     members = {n.lower() for n in dir(broker_port.BrokerConnector) if not n.startswith("_")} | set(broker_port.BrokerConnector.__annotations__)
     assert members == {"info", "begin", "complete", "fetch_trades"}
     assert not any(word in m for m in members for word in ("order", "place", "cancel", "modify", "buy", "sell"))
+
+
+def test_a_broker_with_no_history_step_says_none(client):
+    b = next(b for b in client.get("/brokers").json() if b["code"] == "fake")
+    assert b["history_url"] is None and b["history_text"] is None

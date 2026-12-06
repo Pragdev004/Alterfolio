@@ -10,6 +10,7 @@ import { CopilotContext, type CopilotPreset } from "./copilotContext";
 import { ProfilePill, ThemeToggle } from "./HeaderControls";
 import { LogTradeContext } from "./logTradeContext";
 import { ReconnectBanner } from "../features/connect/ReconnectBanner";
+import { useLiveLedger } from "../features/connect/useLiveLedger";
 import { NoticeBar } from "./NoticeBar";
 import { OrientationStrip } from "./OrientationStrip";
 import { useGShortcutsSetting, useSidebarCollapsed } from "./preferences";
@@ -39,6 +40,7 @@ export function AppShell() {
   const [profile] = useProfile();
   useApplyPreferences(profile);
   useAccountSync();
+  useLiveLedger();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [copilot, setCopilotRaw] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
