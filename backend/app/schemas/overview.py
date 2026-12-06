@@ -26,6 +26,7 @@ class OverviewOut(WithDisplay):
     stale_sources: int
     freshness_text: str
     pacing_text: str
+    refresh_after_seconds: int  # how long a client waits before asking again (Feature 017 pacing); the server owns the clock
     charges_confidence_text: str
     notes: list[str]
     _reasons: dict[str, str] = PrivateAttr(default_factory=dict)

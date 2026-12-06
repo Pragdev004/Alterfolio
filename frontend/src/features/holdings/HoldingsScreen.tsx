@@ -126,7 +126,9 @@ export function HoldingsScreen() {
       )}
       {s && (
         <p className="strip-note" aria-label="Price freshness">
-          <span>{s.freshness.text}</span> <span>{s.pacing.text}</span>
+          <span>{s.freshness.text}</span> <span>{s.pacing.text}</span>{" "}
+          <span role="status" aria-live="polite">{summary.isFetching ? "Refreshing prices…" : ""}</span>{" "}
+          {!summary.isFetching && <NextStep retry={() => void summary.refetch()}>Refresh now</NextStep>}
         </p>
       )}
       {summary.isPending && <Skeleton label="Fetching prices" />}

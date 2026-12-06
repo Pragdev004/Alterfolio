@@ -21,6 +21,18 @@ beforeEach(() => {
 const useOverview = (o: object) => server.use(http.get("*/overview", () => HttpResponse.json(o)));
 
 describe("Overview", () => {
+  it("refetches on the pace the server asks for, so the totals follow the prices", async () => {
+    let calls = 0;
+    serve("valued");
+    server.use(http.get("*/overview", () => {
+      calls += 1;
+      return HttpResponse.json({ ...recordedOverview.valued, refresh_after_seconds: 1 });
+    }));
+    renderApp("/overview");
+    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2), { timeout: 4000 });
+  });
+
   it("is where a signed-in user's app opens (a visitor meets the landing page, see Landing.test.tsx)", async () => {
     serve("valued");
     serveAuth({ me: signedIn() });

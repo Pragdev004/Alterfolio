@@ -154,6 +154,19 @@ describe("Holdings", () => {
     await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2), { timeout: 4000 });
   });
 
+  it("offers a manual refresh that asks for prices again right away", async () => {
+    let calls = 0;
+    serve("valued");
+    server.use(http.get("*/portfolio/summary", () => {
+      calls += 1;
+      return HttpResponse.json(valued);
+    }));
+    renderApp("/holdings");
+    const note = await screen.findByLabelText("Price freshness");
+    await userEvent.click(await within(note).findByRole("button", { name: "Refresh now" }));
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
   it("does not poll when the server says the market is closed for a long while", async () => {
     let calls = 0;
     serve("valued");

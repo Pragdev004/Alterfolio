@@ -43,7 +43,7 @@ def overview(
         status=d.status, holdings_count=d.holdings_count, valued_holdings_count=d.valued_count, total_assets=d.total_assets,
         holdings_value=d.holdings_value, typed_assets=d.typed_assets, liabilities=d.liabilities, net_worth=d.net_worth,
         realized_gross=d.realized_gross, realized_net=d.realized_net, unrealized=d.unrealized, credits=d.credits, debits=d.debits,
-        net_cashflow=d.net_cashflow, stale_sources=d.stale_sources, freshness_text=fresh.text, pacing_text=pace.text,
+        net_cashflow=d.net_cashflow, stale_sources=d.stale_sources, freshness_text=fresh.text, pacing_text=pace.text, refresh_after_seconds=pace.refresh_after_seconds,
         charges_confidence_text=present_charges(report).confidence_text, notes=_NOTES)
     out._reasons = d.reasons
     return out

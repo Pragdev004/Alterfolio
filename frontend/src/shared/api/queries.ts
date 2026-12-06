@@ -114,7 +114,13 @@ export const ASK_TIMEOUT_MS = 60_000;
 
 /** The calm Overview: assets, liabilities, net worth, P&L and trading cashflow, every figure a server string. */
 export const useOverview = () =>
-  useQuery({ queryKey: ["overview"], queryFn: ({ signal }) => getJson<OverviewOut>("/overview", {}, signal), staleTime: 60_000 });
+  useQuery({
+    queryKey: ["overview"],
+    queryFn: ({ signal }) => getJson<OverviewOut>("/overview", {}, signal),
+    staleTime: 60_000,
+    refetchInterval: (query) => { const s = query.state.data?.refresh_after_seconds; return s ? s * 1000 : false; }, // same server pacing as Holdings
+    refetchIntervalInBackground: false,
+  });
 
 /** Registered profiles and their sources (masked PAN only: the server never returns a full PAN). */
 export const useSources = () =>

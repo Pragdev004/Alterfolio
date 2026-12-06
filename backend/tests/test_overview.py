@@ -13,6 +13,11 @@ def ov(client):
     return resp.json()
 
 
+def test_the_overview_tells_the_client_how_long_to_wait_before_asking_again(client, market):
+    seconds = ov(client)["refresh_after_seconds"]
+    assert isinstance(seconds, int) and 60 <= seconds <= 3600  # the server's pacing, the same rule as /portfolio/summary
+
+
 def profile_and_source(client, kind, name, amount=None, as_of="2026-02-20"):
     p = client.post("/sources/profiles", json={"label": "Me"}).json()
     s = client.post("/sources", json={"profile_id": p["id"], "kind": kind, "name": name}).json()
