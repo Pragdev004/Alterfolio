@@ -57,3 +57,6 @@ backend/data/reference/
 
 # Private held-out analyst eval set (015): authored by the owner, never committed
 backend/evals/holdout.jsonl
+
+# Private files (your own holdings): never committed
+backend/config/*.private.toml
