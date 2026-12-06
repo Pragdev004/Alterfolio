@@ -1,5 +1,6 @@
 import { Check, Copy, X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { ApiError } from "../../shared/api/errors";
 import { useBrokers, useConnectBroker, usePasteBrokerToken } from "../../shared/api/queries";
@@ -52,7 +53,7 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
     try { await navigator.clipboard.writeText(broker?.redirect_uri ?? ""); setCopied(true); } catch { setCopied(false); }
   };
 
-  return (
+  return createPortal( // at the top of the document: inside the page's animated container a fixed dialog is placed against the tall page, not the window
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-labelledby="connect-h">
         <header className="modal-head">
@@ -163,7 +164,8 @@ export function ConnectBrokerDialog({ onClose, initialCode = "" }: { onClose: ()
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
