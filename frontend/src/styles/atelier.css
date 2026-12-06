@@ -79,11 +79,12 @@
 
 /* notice bar: floats over the page, closable */
 @layer bento {
-  .notice-bar { position: fixed; z-index: 25; top: calc(var(--header-h, 56px) + var(--s-3)); left: calc(var(--rail-w, 220px) + (100vw - var(--rail-w, 220px)) / 2); transform: translateX(-50%);
+  .notice-bar { position: fixed; z-index: 25; top: calc(var(--header-h, 56px) + var(--s-3) + var(--reconnect-h, 0px));left: calc(var(--rail-w, 220px) + (100vw - var(--rail-w, 220px)) / 2); transform: translateX(-50%);
     width: min(760px, calc(100vw - var(--rail-w, 220px) - 2 * var(--s-5))); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
     background: var(--card); color: var(--ink); border: 1px solid var(--accent); border-radius: 18px; box-shadow: var(--shadow-lift); }
   .notice-bar .brief { margin: 0; flex: 1; font-size: var(--t-md); line-height: 1.4; max-width: none; }
   .notice-ico { color: var(--accent); flex: none; }
+  .reconnect-stack { display: flow-root; }
   .reconnect-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) var(--s-5) 0; padding: var(--s-3) var(--s-4); background: var(--card); color: var(--ink); border: 1px solid var(--accent); border-radius: 14px; }
   .reconnect-bar .brief { margin: 0; flex: 1 1 18rem; font-size: var(--t-md); line-height: 1.4; max-width: none; }
   .reconnect-bar .reason { flex-basis: 100%; margin: 0; }

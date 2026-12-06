@@ -1,5 +1,5 @@
 import { ArrowsClockwise } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { ApiError } from "../../shared/api/errors";
 import { useBrokers, useConnectBroker } from "../../shared/api/queries";
@@ -15,8 +15,24 @@ export function ReconnectBanner() {
   const [later, setLater] = useState<string[]>([]);
   const [dialog, setDialog] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const stack = useRef<HTMLDivElement>(null);
   const due = (brokers.data ?? []).filter((b) => b.needs_reconnect && !later.includes(b.code));
-  if (due.length === 0 && !dialog) return null;
+  const showing = due.length > 0;
+
+  // The floating notice sits at the top of the page; it reads --reconnect-h so it starts below this strip instead of covering it.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const el = stack.current;
+    if (!showing || !el) { root.style.removeProperty("--reconnect-h"); return; }
+    const set = () => root.style.setProperty("--reconnect-h", `${el.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver === "undefined") return () => root.style.removeProperty("--reconnect-h");
+    const watch = new ResizeObserver(set);
+    watch.observe(el);
+    return () => { watch.disconnect(); root.style.removeProperty("--reconnect-h"); };
+  }, [showing]);
+
+  if (!showing && !dialog) return null;
 
   const go = (code: string, auth: "redirect" | "paste") => {
     if (auth === "paste") { setDialog(code); return; }
@@ -29,6 +45,7 @@ export function ReconnectBanner() {
 
   return (
     <>
+      <div ref={stack} className="reconnect-stack">
       {due.map((b) => (
         <section key={b.code} className="reconnect-bar" role="region" aria-label={`Reconnect ${b.name}`}>
           <ArrowsClockwise className="notice-ico" size={20} weight="fill" aria-hidden />
@@ -40,6 +57,7 @@ export function ReconnectBanner() {
           {connect.isError && busy === null && connect.variables === b.code && <p role="alert" className="reason">{reason(connect.error)}</p>}
         </section>
       ))}
+      </div>
       {dialog && <ConnectBrokerDialog key={dialog} initialCode={dialog} onClose={() => setDialog(null)} />}
     </>
   );
