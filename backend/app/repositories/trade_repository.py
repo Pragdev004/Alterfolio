@@ -104,6 +104,15 @@ class TradeRepository:
         ).all()
         return sorted(rows, key=lambda t: (t.trade_timestamp, t.recorded_at, t.id))
 
+    def isin_for_listing(self, *, user_id: UUID, symbol: str, exchange: Exchange) -> str | None:
+        """The ISIN this user's own earlier trades give a listing, or None when there is none or it is ambiguous (never a guess)."""
+        isins = set(self._session.scalars(
+            select(Trade.isin).where(
+                Trade.user_id == user_id, Trade.symbol == symbol, Trade.exchange == exchange, Trade.isin.is_not(None)
+            ).distinct()
+        ).all())
+        return next(iter(isins)) if len(isins) == 1 else None
+
     def superseder_of(self, *, user_id: UUID, trade_id: UUID) -> Trade | None:
         return self._session.scalars(
             select(Trade).where(Trade.user_id == user_id, Trade.supersedes_trade_id == trade_id)

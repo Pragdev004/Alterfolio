@@ -7,7 +7,8 @@ APP = Path(__file__).resolve().parent.parent / "app"
 STDLIB = set(sys.stdlib_module_names)
 # The only files that may import httpx (Feature 003 Yahoo adapter; Feature 009 Ollama embedding adapter).
 HTTPX_FILES = frozenset({("providers", "market", "yahoo.py"), ("providers", "embedding", "ollama.py"),
-                         ("analyst", "llm_openai.py")})  # Feature 010: OpenAI-compatible analyst LLM adapter
+                         ("analyst", "llm_openai.py"),  # Feature 010: OpenAI-compatible analyst LLM adapter
+                         ("providers", "broker", "http.py")})  # Feature 033: the one httpx file for every broker adapter
 # Feature 020: third-party libraries a provider adapter may import (nothing else; see test_ingest_boundaries.py for the owner list).
 ADAPTER_LIBRARIES = {("providers", "cas", "casparser_adapter.py"): {"casparser", "casparser_isin"},
                      ("providers", "fundamentals", "yfinance_adapter.py"): {"yfinance", "pandas"}}
@@ -149,7 +150,8 @@ def test_provider_code_is_isolated_behind_the_market_port():
                     # the provider-neutral ports (quotes: 003, daily bars: 004, embeddings: 009); never an adapter
                     assert name in ("app.providers.market.port", "app.providers.market.history_port",
                                     "app.providers.embedding.port", "app.providers.cas.port",
-                                    "app.providers.fundamentals.port"), (  # Feature 020 ports
+                                    "app.providers.fundamentals.port",
+                                    "app.providers.broker.port"), (  # Feature 020 ports; Feature 033 broker port
                         f"{path.name} imports {name}")
     for path in _files("providers"):
         for name in _imports(path):

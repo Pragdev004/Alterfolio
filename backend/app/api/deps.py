@@ -8,7 +8,10 @@ from datetime import timedelta
 
 from app.providers.market.port import MarketDataProvider
 from app.services.analysis_read import AnalysisReadService
+from app.services.auth import AuthError, AuthService
 from app.api.price_wiring import close_on_or_before
+from app.repositories.trade_repository import TradeRepository
+from app.services.broker_sync import BrokerSyncService
 from app.services.cas_import import CasImportService
 from app.services.fundamental_audit_service import FundamentalAuditService
 from app.services.ledger import LedgerService
@@ -26,8 +29,28 @@ def get_session(request: Request) -> Iterator[Session]:
         session.close()  # rolls back anything a route did not commit
 
 
-def get_current_user_id(request: Request) -> UUID:
-    """Single local user (U7). Replace this one dependency when real auth arrives."""
+SESSION_COOKIE = "alterfolio_session"
+
+
+def _auth_service(request: Request, session: Session) -> AuthService:
+    st = request.app.state
+    return AuthService.for_session(session, sender=st.otp_sender, secret=st.auth_secret, clock=st.clock, id_factory=st.id_factory,
+                                   local_user_id=st.settings.user_id)
+
+
+def get_auth_service(request: Request, session: Session = Depends(get_session)) -> AuthService:
+    return _auth_service(request, session)
+
+
+def get_current_user_id(request: Request, session: Session = Depends(get_session)) -> UUID:
+    """The signed-in user (Feature 034), else the single local user (U7). `auth_required` closes the second door."""
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        user_id = _auth_service(request, session).user_for_token(token)  # touches the database only when a cookie arrives
+        if user_id is not None:
+            return user_id
+    if request.app.state.settings.auth_required:
+        raise AuthError("not_signed_in", "Sign in to continue.")
     return request.app.state.settings.user_id
 
 
@@ -43,6 +66,12 @@ def get_import_service(request: Request, session: Session = Depends(get_session)
         session, clock=request.app.state.clock, id_factory=request.app.state.id_factory,
         corporate_actions=request.app.state.corporate_actions,
     )
+
+
+def get_broker_service(request: Request, session: Session = Depends(get_session)) -> BrokerSyncService:
+    st = request.app.state
+    importer = TradebookImportService.for_session(session, clock=st.clock, id_factory=st.id_factory, corporate_actions=st.corporate_actions)
+    return BrokerSyncService(st.broker_connectors, st.broker_apps, st.broker_sessions, importer, TradeRepository(session), clock=st.clock)
 
 
 def get_source_service(request: Request, session: Session = Depends(get_session)) -> SourceService:

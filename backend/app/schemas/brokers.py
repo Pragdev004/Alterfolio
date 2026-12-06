@@ -1,0 +1,44 @@
+"""Feature 033: broker connect payloads. Keys, secrets and tokens arrive as `SecretStr` and are never returned."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, SecretStr
+
+from app.schemas.imports import RejectedRowOut
+
+
+class BrokerOut(BaseModel):
+    code: str
+    name: str
+    auth: Literal["redirect", "paste"]
+    fields: list[str]  # what step 2 asks for
+    history_days: int
+    limit_text: str  # exactly what this broker can fetch, in words
+    setup_text: str
+    setup_url: str | None
+    redirect_uri: str  # the address registered once at the broker for Alterfolio's own app (redirect brokers only)
+    configured: bool  # this server holds the app's key and secret; if not, the one-time setup is still to do
+    connected: bool
+    connected_text: str | None
+    last_sync_text: str | None
+
+
+class TokenIn(BaseModel):
+    access_token: SecretStr = Field(min_length=1, max_length=4096)
+
+
+class AuthoriseOut(BaseModel):
+    kind: Literal["redirect", "paste"]
+    url: str | None
+
+
+class SyncOut(BaseModel):
+    import_batch_id: UUID
+    imported: int
+    duplicates: int
+    rejected_total: int
+    rejected: list[RejectedRowOut]
+    ignored: int
+    text: str  # the server's one-sentence summary
+    notes: list[str]

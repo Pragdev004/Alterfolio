@@ -29,7 +29,7 @@ from app.domain.timezones import IST
 from app.services.holdings import LedgerEntry, unmatched_sell_count
 from app.services.import_coverage import DateRange, merge_ranges
 from app.services.ledger import LedgerService
-from app.services.tradebook_parser import BROKER, ParsedTradeRow, RowRejection, parse_tradebook
+from app.services.tradebook_parser import ParsedTradeRow, ParseResult, RowRejection, parse_tradebook
 
 CONFLICTING_DUPLICATE = "conflicting_duplicate"
 NUMERIC_LIMIT_EXCEEDED = "numeric_limit_exceeded"
@@ -97,8 +97,11 @@ def _entry(trade: Trade) -> LedgerEntry:
 
 
 def _canonical_key(row: ParsedTradeRow) -> tuple:
-    """Ledger order (timestamp, BUY before SELL) then int(trade_id); the file line only makes ties total."""
-    return (row.trade_timestamp, 0 if row.side is TradeSide.BUY else 1, int(row.broker_trade_id), row.line)
+    """Ledger order (timestamp, BUY before SELL) then the trade id; the file line only makes ties total. A numeric id sorts as a number
+    (Zerodha's), any other id as text after the numbers, so a broker with text ids cannot raise here."""
+    tid = row.broker_trade_id
+    id_key = (0, int(tid), "") if tid.isascii() and tid.isdigit() else (1, 0, tid)
+    return (row.trade_timestamp, 0 if row.side is TradeSide.BUY else 1, id_key, row.line)
 
 
 class TradebookImportService:
@@ -154,6 +157,16 @@ class TradebookImportService:
         a held user lock raises LedgerBusyError before the batch is created."""
         file_sha256 = hashlib.sha256(content).hexdigest()
         parsed = parse_tradebook(content)  # no database access; raises InvalidImportFileError
+        return self.import_parsed(user_id=user_id, file_name=file_name, file_sha256=file_sha256, parsed=parsed)
+
+    def import_parsed(
+        self, *, user_id: UUID, file_name: str, file_sha256: str, parsed: ParseResult, covered: DateRange | None = None
+    ) -> ImportResult:
+        """Store already-parsed rows (Feature 033: a broker sync hands its trades in here, a CSV upload reaches it through
+        `import_tradebook`). Each row names its own broker, so the dedupe key and the stored `broker` follow the row. The batch
+        is the audit record: `file_name` labels it and `file_sha256` fingerprints the content, whether file or API response.
+        `covered` is passed only by a source that answered for a whole date range (so empty days count as covered); a file
+        covers just the days that hold a trade."""
         try:
             self._ledger.lock_user(user_id=user_id)
             batch = self._batches.add(
@@ -170,6 +183,8 @@ class TradebookImportService:
             if counts.imported + counts.duplicates + rejected_total != parsed.total_rows:
                 raise RuntimeError("import counters do not add up to total_rows")
             days = [r.trade_timestamp.astimezone(IST).date() for r in parsed.rows]  # ALL valid rows, duplicates included
+            if covered is not None:
+                days += [covered.start, covered.end]
             self._batches.update_counts(
                 user_id=user_id, batch_id=batch_id, total_rows=parsed.total_rows, imported=counts.imported,
                 duplicates=counts.duplicates, rejected_total=rejected_total,
@@ -197,17 +212,17 @@ class TradebookImportService:
 
         A repeated key is always compared with the FIRST occurrence's values, whatever became of that occurrence.
         """
-        first_seen: dict[tuple[Exchange, str], ParsedTradeRow] = {}
+        first_seen: dict[tuple[str, Exchange, str], ParsedTradeRow] = {}
         new_rows: list[ParsedTradeRow] = []
         for row in rows:
-            key = (row.exchange, row.broker_trade_id)
+            key = (row.broker, row.exchange, row.broker_trade_id)
             first = first_seen.get(key)
             if first is not None:
                 counts.classify(row, _differences_from_row(row, first), earlier="earlier in this file")
                 continue
             first_seen[key] = row
             existing = self._trades.original_by_key(
-                user_id=user_id, broker=BROKER, exchange=row.exchange, broker_trade_id=row.broker_trade_id
+                user_id=user_id, broker=row.broker, exchange=row.exchange, broker_trade_id=row.broker_trade_id
             )
             if existing is None:
                 new_rows.append(row)
@@ -269,14 +284,14 @@ class TradebookImportService:
                 user_id=user_id, id=candidate.id, symbol=row.symbol, name=None, asset_type=None, exchange=row.exchange,
                 currency=Currency.INR, side=row.side, quantity=row.quantity, price_per_unit=row.price_per_unit,
                 brokerage_fee=_ZERO, taxes=_ZERO, trade_timestamp=row.trade_timestamp,
-                recorded_at=candidate.recorded_at, broker=BROKER, broker_trade_id=row.broker_trade_id,
+                recorded_at=candidate.recorded_at, broker=row.broker, broker_trade_id=row.broker_trade_id,
                 order_id=row.order_id, supersedes_trade_id=None, source=TradeSource.IMPORT, market_session=None,
                 status=TradeStatus.EXECUTED, notes=None, isin=row.isin, charges_provided=False,
                 import_batch_id=batch_id,
             )
         except IntegrityError:
             winner = self._trades.original_by_key(
-                user_id=user_id, broker=BROKER, exchange=row.exchange, broker_trade_id=row.broker_trade_id
+                user_id=user_id, broker=row.broker, exchange=row.exchange, broker_trade_id=row.broker_trade_id
             )
             if winner is None:
                 raise

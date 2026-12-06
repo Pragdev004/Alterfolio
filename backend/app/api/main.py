@@ -2,6 +2,7 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+import secrets
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
@@ -9,7 +10,17 @@ from fastapi.responses import JSONResponse
 
 from app.api.pack_store import PackStore
 from app.api.routes import fundamentals as fundamentals_routes
-from app.api.routes import ai_settings, analysis, analyst, audit, copilot, health, imports, overview, portfolio, sources, trades
+from app.api.routes import ai_settings, analysis, analyst, audit, auth, brokers, copilot, health, imports, overview, portfolio, sources, trades
+from app.api.otp_wiring import build_sender
+from app.api.routes.auth import auth_error
+from app.api.routes.brokers import broker_error
+from app.domain.secret import Secret
+from app.providers.broker.http import BrokerHttp
+from app.providers.broker.port import Credentials
+from app.providers.broker.registry import default_connectors
+from app.services.broker_sessions import BrokerSessions
+from app.services.auth import AuthError
+from app.services.broker_sync import BrokerSyncError
 from app.analyst.llm_openai import list_ollama_models
 from app.analyst.runtime_settings import RuntimeAISettings
 from app.config import Settings
@@ -30,6 +41,13 @@ from app.services.users import ensure_user
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _broker_apps(settings: Settings) -> dict[str, Credentials]:
+    apps: dict[str, Credentials] = {}
+    if settings.zerodha_api_key and settings.zerodha_api_secret:
+        apps["zerodha"] = Credentials(settings.zerodha_api_key.strip(), Secret(settings.zerodha_api_secret.get_secret_value()))
+    return apps
 
 
 async def _ledger_error(_: Request, exc: LedgerError) -> JSONResponse:
@@ -62,6 +80,9 @@ def create_app(
     fundamentals=None,
     sector_map=None,
     benchmark=None,
+    broker_connectors=None,
+    broker_apps=None,
+    otp_sender=None,
 ) -> FastAPI:
     """Application factory; run with `uvicorn app.api.main:create_app --factory`."""
     settings = settings or Settings()
@@ -114,10 +135,19 @@ def create_app(
     app.state.packs = PackStore()  # prompt-pack snapshots: process memory, per user, expire (Feature 019)
     app.state.ollama_probe = lambda url: list_ollama_models(url)
     app.state.analyst_llm = analyst_llm  # None: AI_PROVIDER decides (default none, offline)
+    app.state.broker_connectors = broker_connectors if broker_connectors is not None else default_connectors(BrokerHttp())  # the one place concrete brokers are chosen (Feature 033)
+    app.state.broker_apps = broker_apps if broker_apps is not None else _broker_apps(settings)  # the app's own key and secret per broker, from settings
+    app.state.broker_sessions = BrokerSessions()  # logins: process memory only, never persisted
+    app.state.otp_sender = otp_sender if otp_sender is not None else build_sender(settings)  # the one place a code sender is chosen (Feature 034)
+    app.state.auth_secret = settings.auth_secret.get_secret_value() if settings.auth_secret else secrets.token_hex(32)  # unset: per process
     app.add_exception_handler(LedgerError, _ledger_error)
+    app.add_exception_handler(AuthError, auth_error)
+    app.add_exception_handler(BrokerSyncError, broker_error)
     app.include_router(health.router)
+    app.include_router(auth.router)
     app.include_router(trades.router)
     app.include_router(imports.router)
+    app.include_router(brokers.router)
     app.include_router(portfolio.router)
     app.include_router(sources.router)
     app.include_router(overview.router)

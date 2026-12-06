@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 from app.config import Settings
-from app.models import cas, chunk, import_batch, source, trade, user  # noqa: F401  (register tables on the metadata)
+from app.models import auth, cas, chunk, import_batch, source, trade, user  # noqa: F401  (register tables on the metadata)
 from app.models.base import Base
 
 config = context.config
