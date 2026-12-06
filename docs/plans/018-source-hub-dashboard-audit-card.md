@@ -9,7 +9,7 @@ balances are allowed for non-trade sources; navigation becomes three destination
   message or exception; the field is a `SecretStr`. Tests scan the response, every database text column and the logs for it.
   Distinct PANs can share a mask; no uniqueness is claimed.
 - S2 Registry: `profiles` (label, masked PAN) own `sources` (kind BROKER, DEMAT, BANK, LOAN, CREDIT; name; optional broker code).
-  No public API can discover accounts, so every source is added by the user. Sync status is derived, never claimed: a BROKER source
+  No public API can discover accounts, so every source is added by the user (Feature 033 adds an optional broker connection for trades, see plan 033). Sync status is derived, never claimed: a BROKER source
   with a broker code reads the newest import batch time; a typed source reads its newest balance time and is flagged STALE after 45 days.
 - S3 Balances (`source_balances`): append-only, dated, typed amounts (>= 0, under MAX_AMOUNT). BANK, DEMAT, BROKER are assets;
   LOAN, CREDIT are liabilities (by kind). A correction is a new row; the latest `recorded_at` for the latest `as_of` <= the viewed
