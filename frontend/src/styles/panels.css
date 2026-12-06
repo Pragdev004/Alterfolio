@@ -25,6 +25,15 @@
   .modal-head h2 { font-size: var(--t-xl); }
   .modal-body { display: flex; flex-direction: column; gap: var(--s-4); }
   .modal-actions { display: flex; align-items: center; gap: var(--s-4); }
+  /* connect a broker (Feature 033) */
+  .copy-row { display: flex; align-items: center; gap: var(--s-2); }
+  .copy-row input { flex: 1; min-width: 0; }
+  .broker-list { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+  .broker-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--rule); }
+  .broker-row p { margin: var(--s-1) 0 0; }
+  .broker-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+  .sync-result { margin-top: var(--s-3); }
+  .modal .stepper { margin-bottom: var(--s-4); }
   .done { display: flex; align-items: center; gap: var(--s-2); font-weight: 700; font-size: var(--t-lg); color: var(--ok); }
   .drawer.profile { z-index: 55; display: flex; flex-direction: column; gap: var(--s-4); width: min(26rem, 100%); }
   .field { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }

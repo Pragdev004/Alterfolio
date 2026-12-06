@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GLOSSARY } from "../../shared/glossary";
 import { recordedCard, recordedOverview } from "../../test/fixtures";
+import { serveAuth, signedIn } from "../../test/authHandlers";
 import { serve } from "../../test/handlers";
 import { renderApp } from "../../test/render";
 import { server } from "../../test/server";
@@ -19,11 +21,48 @@ beforeEach(() => {
 const useOverview = (o: object) => server.use(http.get("*/overview", () => HttpResponse.json(o)));
 
 describe("Overview", () => {
-  it("is where the app opens", async () => {
+  it("is where a signed-in user's app opens (a visitor meets the landing page, see Landing.test.tsx)", async () => {
     serve("valued");
+    serveAuth({ me: signedIn() });
     const { router } = renderApp("/");
     await screen.findByRole("heading", { level: 1, name: "Overview" });
     expect(router.state.location.pathname).toBe("/overview");
+  });
+
+  it("the detail rows use plain labels", async () => {
+    serve("valued");
+    renderApp("/overview");
+    await screen.findByRole("heading", { name: /Trading cashflow/ });
+    const labels = ["Money in from sales", "Money out for purchases", "Net money in or out", "Profit you locked in, before charges", "Profit you locked in, after estimated charges", "Profit on paper"];
+    for (const label of labels) {
+      expect(screen.getAllByText((_, el) => el?.tagName === "DT" && el.textContent === label).length, label).toBeGreaterThan(0);
+    }
+    expect(screen.queryByText("Credits (sells)")).toBeNull();
+  });
+
+  it("an incomplete valuation offers one next step: refresh the prices", async () => {
+    serve("valued");
+    let calls = 0;
+    server.use(http.get("*/overview", () => { calls += 1; return HttpResponse.json({ ...recordedOverview.valued, status: "PARTIAL" }); }));
+    renderApp("/overview");
+    await userEvent.click(await screen.findByRole("button", { name: "Refresh prices" }));
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it("a complete valuation offers no refresh", async () => {
+    serve("valued");
+    renderApp("/overview");
+    await screen.findByRole("heading", { name: /Trading cashflow/ });
+    expect(screen.queryByRole("button", { name: "Refresh prices" })).toBeNull();
+  });
+
+  it("the hard detail labels open a plain definition", async () => {
+    serve("valued");
+    renderApp("/overview");
+    await screen.findByRole("heading", { name: /Trading cashflow/ });
+    const label = screen.getAllByText((_, el) => el?.tagName === "DT" && el.textContent === "Net money in or out")[0]!;
+    await userEvent.click(within(label).getByRole("button", { name: "Net money in or out" }));
+    expect(screen.getByRole("note")).toHaveTextContent(GLOSSARY.cashflow.text);
   });
 
   it("shows every figure as the server's display string", async () => {

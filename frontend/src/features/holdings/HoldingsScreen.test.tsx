@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { failWith, serve } from "../../test/handlers";
 import { renderApp } from "../../test/render";
+import { GLOSSARY } from "../../shared/glossary";
 import { scenarios } from "../../test/fixtures";
 import { server } from "../../test/server";
 
@@ -24,6 +26,34 @@ describe("Holdings", () => {
     expect(within(table).getByText(valued.total_market_value_display, { selector: ".fig" })).toBeInTheDocument();
     expect(screen.getByText("COMPLETE")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Valuation" })).toHaveTextContent(valued.valuation_time_display);
+  });
+
+  it("the list comes first, then the checks, which stay open but can be folded away", async () => {
+    serve("valued");
+    renderApp("/holdings");
+    const table = await screen.findByRole("table");
+    const checks = screen.getByText("Checks on what you hold and where trades went wrong").closest("details")!;
+    expect(table.compareDocumentPosition(checks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(checks).toHaveAttribute("open"); // the trades that went wrong stay one scroll away, not one click away
+  });
+
+  it("each hard column says what it means in plain words", async () => {
+    serve("valued");
+    renderApp("/holdings");
+    const table = await screen.findByRole("table");
+    await userEvent.click(within(table).getByRole("button", { name: "Avg price" }));
+    expect(screen.getByRole("note")).toHaveTextContent(GLOSSARY.avgPrice.text);
+  });
+
+  it("a PARTIAL valuation offers one next step beside the status, and a COMPLETE one does not", async () => {
+    serve("holdings");
+    const first = renderApp("/holdings");
+    expect(await screen.findByRole("button", { name: "Refresh prices" })).toBeInTheDocument();
+    first.unmount();
+    serve("valued");
+    renderApp("/holdings");
+    await screen.findByText("COMPLETE");
+    expect(screen.queryByRole("button", { name: "Refresh prices" })).toBeNull();
   });
 
   it("a PARTIAL valuation says so in the totals, with the missing holding as the word Unavailable and its reason (A2)", async () => {

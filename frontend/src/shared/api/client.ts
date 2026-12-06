@@ -3,17 +3,17 @@ import { ApiError } from "./errors";
 type Params = Record<string, string | null | undefined>;
 
 interface ErrorBody {
-  detail?: { code?: string; message?: string } | { msg?: string }[] | string;
+  detail?: { code?: string; message?: string; retry_after?: number } | { msg?: string }[] | string;
 }
 
-function detailOf(body: unknown): { code: string | null; message: string } {
+function detailOf(body: unknown): { code: string | null; message: string; retryAfter: number | null } {
   const detail = (body as ErrorBody | null)?.detail;
   if (detail && typeof detail === "object" && !Array.isArray(detail) && "code" in detail) {
-    return { code: detail.code ?? null, message: detail.message ?? "" };
+    return { code: detail.code ?? null, message: detail.message ?? "", retryAfter: typeof detail.retry_after === "number" ? detail.retry_after : null };
   }
-  if (typeof detail === "string") return { code: null, message: detail };
-  if (Array.isArray(detail)) return { code: null, message: detail.map((d) => d.msg ?? "").join("; ") };
-  return { code: null, message: "" };
+  if (typeof detail === "string") return { code: null, message: detail, retryAfter: null };
+  if (Array.isArray(detail)) return { code: null, message: detail.map((d) => d.msg ?? "").join("; "), retryAfter: null };
+  return { code: null, message: "", retryAfter: null };
 }
 
 async function send<T>(url: string, init: RequestInit): Promise<T> {
@@ -24,18 +24,19 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
     throw new ApiError("network", null, null, "The server did not answer.");
   }
+  if (response.status === 204) return undefined as T; // no body (a disconnect)
   if (response.ok) return (await response.json()) as T;
   const body = await response.json().catch(() => null);
-  const { code, message } = detailOf(body);
-  throw new ApiError(response.status >= 500 ? "server" : "client", response.status, code, message);
+  const { code, message, retryAfter } = detailOf(body);
+  throw new ApiError(response.status >= 500 ? "server" : "client", response.status, code, message, retryAfter);
 }
 
 /** POST a JSON body; the user is the server's local user, so no user id is ever sent. */
 export const postJson = <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> =>
   send<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
 
-/** PUT or DELETE with an optional JSON body (the model picker). */
-export const sendJson = <T>(method: "PUT" | "DELETE", path: string, body?: unknown): Promise<T> =>
+/** PUT, PATCH or DELETE with an optional JSON body (the model picker, the account profile). */
+export const sendJson = <T>(method: "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> =>
   send<T>(path, body === undefined ? { method } : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 /** POST one file as multipart form data (field `file`). */

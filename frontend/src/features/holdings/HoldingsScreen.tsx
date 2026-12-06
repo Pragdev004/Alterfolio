@@ -1,3 +1,4 @@
+import { CaretDown } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -8,6 +9,8 @@ import { RefreshFailed, RejectedRowsWarning } from "../../shared/ui/Notices";
 import { Pill } from "../../shared/ui/bento";
 import { LogTradeButton } from "../trade/LogTradeDialog";
 import { StatusCode } from "../../shared/ui/StatusCode";
+import { NextStep } from "../../shared/ui/NextStep";
+import { TermHint } from "../../shared/ui/TermHint";
 import { TroubleCard } from "../trips/TripCharts";
 import { AuditSummary } from "./AuditSummary";
 import { ChecklistSection } from "./ChecklistSection";
@@ -61,8 +64,11 @@ function LedgerRow({ h }: { h: HoldingOut }) {
 const HEAD = (
   <thead role="rowgroup">
     <tr role="row">
-      <th role="columnheader" scope="col">Holding</th><th role="columnheader" scope="col" className="n">Quantity</th><th role="columnheader" scope="col" className="n">Avg price</th>
-      <th role="columnheader" scope="col" className="n">Invested</th><th role="columnheader" scope="col" className="n">Market value</th><th role="columnheader" scope="col" className="n">P&amp;L</th><th role="columnheader" scope="col">Note</th>
+      <th role="columnheader" scope="col">Holding</th><th role="columnheader" scope="col" className="n">Quantity</th>
+      <th role="columnheader" scope="col" className="n"><TermHint term="avgPrice">Avg price</TermHint></th>
+      <th role="columnheader" scope="col" className="n"><TermHint term="invested">Invested</TermHint></th>
+      <th role="columnheader" scope="col" className="n"><TermHint term="marketValue">Market value</TermHint></th>
+      <th role="columnheader" scope="col" className="n"><TermHint term="unrealized">P&amp;L</TermHint></th><th role="columnheader" scope="col">Note</th>
     </tr>
   </thead>
 );
@@ -112,8 +118,6 @@ export function HoldingsScreen() {
       <div className="title"><h1>Holdings</h1><span className="sub">What your ledger says you hold now</span><div className="page-actions"><LogTradeButton /></div></div>
 
       <RejectedRowsWarning />
-      <AuditSummary />
-      <TroubleCard />
       {query && (
         <p className="strip-note">
           <Pill tone="info">Filtered by &quot;{query}&quot;</Pill>{" "}
@@ -131,7 +135,7 @@ export function HoldingsScreen() {
 
       {s && s.holdings_count > 0 && (
         <p className={s.status_label === "COMPLETE" ? "lede" : "too-few"} style={s.status_label === "COMPLETE" ? undefined : { maxWidth: "64ch" }}>
-          <StatusCode hold={s.status_label !== "COMPLETE"}>{s.status_label}</StatusCode> <span>{s.status_text}</span>
+          <StatusCode hold={s.status_label !== "COMPLETE"}>{s.status_label}</StatusCode> <span>{s.status_text}</span>{s.status_label !== "COMPLETE" && <> <NextStep retry={() => void summary.refetch()}>Refresh prices</NextStep></>}
         </p>
       )}
 
@@ -158,6 +162,11 @@ export function HoldingsScreen() {
           </table>
         )
       )}
+      <details className="more" open>
+        <summary>Checks on what you hold and where trades went wrong<CaretDown className="ins-caret" size={16} aria-hidden /></summary>
+        <AuditSummary />
+        <TroubleCard />
+      </details>
       {s && s.holdings_count > 0 && <ChecklistSection query={q} />}
     </>
   );

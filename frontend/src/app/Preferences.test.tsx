@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { recordedSources } from "../test/fixtures";
+import { serveAuth, signedIn } from "../test/authHandlers";
 import { serve } from "../test/handlers";
 import { renderApp } from "../test/render";
 import { server } from "../test/server";
@@ -100,8 +101,8 @@ describe("profile panel", () => {
   });
 
   it("the app opens on the chosen default view", async () => {
-    setProfile({ landing: "/sources" });
     serve("full");
+    serveAuth({ me: signedIn({ default_landing_view: "/sources" }) });
     const { router } = renderApp("/");
     await screen.findByRole("heading", { level: 1, name: /Sources/ });
     expect(router.state.location.pathname).toBe("/sources");

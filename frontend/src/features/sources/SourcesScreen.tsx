@@ -9,6 +9,7 @@ import { Pill } from "../../shared/ui/bento";
 import { Unavailable } from "../../shared/ui/Figure";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/ui/States";
+import { BrokerPanel } from "../connect/BrokerPanel";
 import { CasPanel } from "./CasPanel";
 
 const KINDS = [["BROKER", "Broker"], ["DEMAT", "Demat"], ["BANK", "Bank or cash"], ["LOAN", "Loan"], ["CREDIT", "Credit card"]] as const;
@@ -141,6 +142,7 @@ export function SourcesScreen() {
           </div>
         </section>
       ))}
+      <BrokerPanel />
       <CasPanel />
       <section className="sec" aria-labelledby="h-add">
         <h2 id="h-add">Add</h2>

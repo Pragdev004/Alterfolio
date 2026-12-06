@@ -1,0 +1,24 @@
+/* Sign-in (Feature 034): a single centred card on the public shell. Tokens only; no outside fonts or images. */
+@layer bento {
+
+  .auth-card { max-width: 480px; margin: clamp(16px, 5vw, 56px) auto 0; padding: clamp(20px, 4vw, 36px); background: var(--card); border: 1px solid var(--card-border); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+  .auth-title { font-family: var(--font-display); font-weight: 600; font-size: var(--t-3xl); letter-spacing: -0.015em; margin: 0 0 var(--s-4); color: var(--brand); }
+  .auth-step { font-size: var(--t-lg); margin: 0 0 var(--s-4); }
+  .auth-lede { margin: 0 0 var(--s-4); color: var(--ink-2); line-height: 1.5; }
+  .auth-card form { display: flex; flex-direction: column; gap: var(--s-4); align-items: flex-start; }
+  .auth-field { width: 100%; }
+  .auth-input { display: flex; align-items: stretch; gap: 0; width: 100%; }
+  .auth-input input { flex: 1; min-width: 0; font-size: var(--t-lg); }
+  .auth-prefix { display: inline-flex; align-items: center; padding: 0 var(--s-3); border: 1px solid var(--rule); border-right: 0; border-radius: var(--r-ctl) 0 0 var(--r-ctl); background: var(--paper-2); color: var(--ink-2); font-weight: 600; }
+  .auth-prefix + input { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .auth-problem { margin: 0; color: var(--behind); font-size: var(--t-sm); font-weight: 600; }
+  .auth-notice { margin: 0; color: var(--ok); font-size: var(--t-sm); font-weight: 600; }
+  .auth-optional { margin: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
+  .auth-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); }
+  .dev-banner { margin: 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--hold); border-radius: var(--r-ctl); background: var(--hold-wash); color: var(--hold); font-size: var(--t-sm); font-weight: 600; }
+
+  .otp { display: flex; gap: var(--s-2); }
+  .otp-cell { width: 48px; height: 56px; padding: 0; text-align: center; font-size: var(--t-2xl); font-weight: 700; font-variant-numeric: tabular-nums; border-radius: var(--r-ctl); }
+  .otp-cell[aria-invalid="true"] { border-color: var(--behind); }
+  @media (max-width: 400px) { .otp-cell { width: 42px; height: 52px; } }
+}

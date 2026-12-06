@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useImportStatus, useImportTradebook } from "../../shared/api/queries";
 import type { ImportResult } from "../../shared/api/types";
 import { Pill } from "../../shared/ui/bento";
+import { ConnectBrokerButton } from "../connect/BrokerPanel";
 import { StatusCode } from "../../shared/ui/StatusCode";
 import { ErrorState } from "../../shared/ui/States";
 
@@ -147,6 +148,7 @@ export function UploadScreen() {
     <>
       <div className="title"><h1>Upload</h1><span className="sub">Add a Zerodha tradebook CSV</span></div>
       <p className="lede"><strong>Upload your tradebooks in any order.</strong> Anything that cannot be matched yet is kept and flagged.</p>
+      <p className="strip-note">Prefer not to upload a file? <ConnectBrokerButton>Connect a broker instead</ConnectBrokerButton></p>
 
       <form onSubmit={submit} aria-label="Upload a tradebook" className="bento-card" style={{ marginBottom: "var(--s-4)" }}>
         <div className={over ? "dropzone over" : "dropzone"} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}

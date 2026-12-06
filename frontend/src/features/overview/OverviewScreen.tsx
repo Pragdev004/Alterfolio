@@ -1,11 +1,12 @@
 import { CaretDown } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { fetchAuditCard, useOverview } from "../../shared/api/queries";
 import type { OverviewOut } from "../../shared/api/types";
 import { downloadBlob, renderCardPng } from "../../shared/card";
 import { Unavailable } from "../../shared/ui/Figure";
+import { NextStep } from "../../shared/ui/NextStep";
+import { TermHint } from "../../shared/ui/TermHint";
 import { ErrorState, Skeleton } from "../../shared/ui/States";
 import { displayName, setProfile, useProfile } from "../../app/profile";
 import { useCopilot } from "../../app/copilotContext";
@@ -22,7 +23,7 @@ import { Glance } from "./Glance";
 import { NextSteps } from "./NextSteps";
 
 /** One labelled figure: the server's display string, or the word Unavailable with the server's reason. Never a blank or a bare 0. */
-function Row({ label, value, display, reason, strong = false }: { label: string; value: string | null | undefined; display: string; reason?: string | null; strong?: boolean }) {
+function Row({ label, value, display, reason, strong = false }: { label: ReactNode; value: string | null | undefined; display: string; reason?: string | null; strong?: boolean }) {
   return (
     <div>
       <dt>{label}</dt>
@@ -56,7 +57,7 @@ function CardButton() {
   );
 }
 
-function Body({ o }: { o: OverviewOut }) {
+function Body({ o, onRetry }: { o: OverviewOut; onRetry: () => void }) {
   return (
     <>
       <Band id="ledger" title="What it shows. What it costs.">
@@ -74,10 +75,11 @@ function Body({ o }: { o: OverviewOut }) {
         <p className={o.status === "COMPLETE" ? "strip-note" : "warn"} role={o.status === "COMPLETE" ? undefined : "note"}>
           {o.freshness_text} {o.pacing_text}
         </p>
+        {o.status !== "COMPLETE" && <p><NextStep retry={onRetry}>Refresh prices</NextStep></p>}
         {o.stale_sources > 0 && (
           <p className="warn" role="note">
             {o.stale_sources === 1 ? "One source has" : `${o.stale_sources} sources have`} not been updated for a while; its figure is as last entered.{" "}
-            <Link to="/sources">Review sources</Link>
+            <NextStep to="/sources">Review sources</NextStep>
           </p>
         )}
       </Band>
@@ -105,9 +107,9 @@ function Body({ o }: { o: OverviewOut }) {
             <h2 id="h-pnl">Profit and loss<span className="h-sub">Realized from your trades, unrealized at the latest price</span></h2>
             <div>
               <dl className="facts">
-                <Row label="Realized, before charges" value={o.realized_gross} display={o.realized_gross_display} reason={o.realized_gross_unavailable_reason} />
-                <Row label="Realized, after estimated charges" value={o.realized_net} display={o.realized_net_display} reason={o.realized_net_unavailable_reason} strong />
-                <Row label="Unrealized" value={o.unrealized} display={o.unrealized_display} reason={o.unrealized_unavailable_reason} />
+                <Row label={<><TermHint term="realized">Profit you locked in</TermHint>, before charges</>} value={o.realized_gross} display={o.realized_gross_display} reason={o.realized_gross_unavailable_reason} />
+                <Row label={<><TermHint term="realized">Profit you locked in</TermHint>, after estimated charges</>} value={o.realized_net} display={o.realized_net_display} reason={o.realized_net_unavailable_reason} strong />
+                <Row label={<TermHint term="unrealized">Profit on paper</TermHint>} value={o.unrealized} display={o.unrealized_display} reason={o.unrealized_unavailable_reason} />
               </dl>
               <p className="strip-note">{o.charges_confidence_text}</p>
             </div>
@@ -117,9 +119,9 @@ function Body({ o }: { o: OverviewOut }) {
             <h2 id="h-flow">Trading cashflow<span className="h-sub">Sell value in, buy value out, before charges</span></h2>
             <div>
               <dl className="facts">
-                <Row label="Credits (sells)" value={o.credits} display={o.credits_display} />
-                <Row label="Debits (buys)" value={o.debits} display={o.debits_display} />
-                <Row label="Net trading cashflow" value={o.net_cashflow} display={o.net_cashflow_display} strong />
+                <Row label="Money in from sales" value={o.credits} display={o.credits_display} />
+                <Row label="Money out for purchases" value={o.debits} display={o.debits_display} />
+                <Row label={<TermHint term="cashflow">Net money in or out</TermHint>} value={o.net_cashflow} display={o.net_cashflow_display} strong />
               </dl>
             </div>
           </section>
@@ -165,7 +167,7 @@ export function OverviewScreen() {
       <Glance />
       {overview.isPending && <Skeleton label="Fetching prices and balances" />}
       {overview.isError && <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />}
-      {overview.data && <Body o={overview.data} />}
+      {overview.data && <Body o={overview.data} onRetry={() => void overview.refetch()} />}
       <TrustBand />
       <FaqBand />
     </div>

@@ -37,6 +37,22 @@ export const GLOSSARY = {
     label: "CAS (Consolidated Account Statement)",
     text: "One PDF from CDSL, NSDL, CAMS or KFintech that lists everything you hold across brokers and funds. It lets Alterfolio spot holdings missing from your tradebooks. The password opens the file once and is never saved.",
   },
+  avgPrice: {
+    label: "Average price",
+    text: "What you paid per share on average across your buys, before charges.",
+  },
+  invested: {
+    label: "Invested",
+    text: "The total you paid for the shares you still hold.",
+  },
+  marketValue: {
+    label: "Market value",
+    text: "What those shares are worth at the latest price the source returned. A missing price is never estimated.",
+  },
+  cashflow: {
+    label: "Trading cashflow",
+    text: "Money that moved because of your trades: sales bring money in and buys send it out. It ignores what your shares are worth now.",
+  },
 } as const;
 
 export type GlossaryTerm = keyof typeof GLOSSARY;

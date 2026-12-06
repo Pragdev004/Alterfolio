@@ -30,6 +30,34 @@ export type SourceProfile = S["SourceProfileOut"];
 export type SourceOut = S["SourceOut"];
 export type BalanceOut = S["BalanceOut"];
 
+/** Feature 033 broker connect. Hand-written until `npm run gen:openapi && npm run gen:types` is run (schema.d.ts is stale); the server owns every string. */
+export interface BrokerOut {
+  code: string;
+  name: string;
+  auth: "redirect" | "paste";
+  fields: string[];
+  history_days: number;
+  limit_text: string;
+  setup_text: string;
+  setup_url: string | null;
+  redirect_uri: string;
+  configured: boolean;
+  connected: boolean;
+  connected_text: string | null;
+  last_sync_text: string | null;
+}
+export interface BrokerAuthoriseOut { kind: "redirect" | "paste"; url: string | null }
+export interface BrokerSyncOut {
+  import_batch_id: string;
+  imported: number;
+  duplicates: number;
+  rejected_total: number;
+  rejected: { row: number; code: string; message: string }[];
+  ignored: number;
+  text: string;
+  notes: string[];
+}
+
 /** `POST /api/analyst/ask` has no response model in OpenAPI; this is its documented body (spec 013 section 3). */
 export interface AskOut {
   text: string;

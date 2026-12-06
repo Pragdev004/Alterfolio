@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { CopilotDrawer } from "../features/copilot/CopilotDrawer";
+import { useAccountSync } from "./useAccountSync";
 import { ProfileDrawer } from "../features/profile/ProfileDrawer";
 import { LogTradeButton, LogTradeDialog } from "../features/trade/LogTradeDialog";
 import { CopilotContext, type CopilotPreset } from "./copilotContext";
@@ -36,6 +37,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const [profile] = useProfile();
   useApplyPreferences(profile);
+  useAccountSync();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [copilot, setCopilotRaw] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);

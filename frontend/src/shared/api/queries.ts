@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getJson, postFile, postForm, postJson, sendJson } from "./client";
 import { ApiError } from "./errors";
-import type { TradeInBody, AskOut, CasLatestOut, ChargesOut, ChecklistAuditOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
+import type { BrokerAuthoriseOut, BrokerOut, BrokerSyncOut, TradeInBody, AskOut, CasLatestOut, ChargesOut, ChecklistAuditOut, BreakdownIn, BreakdownOut, CopilotAnswerOut, CopilotAskIn, PackOut, PackVerifyOut, PreviewOut, ProvidersOut, BalanceOut, BiasesOut, CardOut, HoldingOut, ImportResult, ImportStatus, MetaOut, OverviewOut, RegimesOut, SourceOut, SourceProfile, SummaryOut, TradeOut, TripDetailOut, TripsOut } from "./types";
 
 // The backend caches per ledger version and a sealed day never changes, so results stay fresh for a long time.
 const STALE = 30 * 60 * 1000;
@@ -72,6 +72,42 @@ export function useImportTradebook() {
     mutationFn: (file: File) => postFile<ImportResult>("/imports/tradebook", file),
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["analysis"] }), client.invalidateQueries({ queryKey: ["portfolio"] }), client.invalidateQueries({ queryKey: ["trades"] }), client.invalidateQueries({ queryKey: ["imports"] })]),
   });
+}
+
+/** Feature 033: connect a broker instead of uploading a file. Keys, secrets and tokens are sent once and never read back. */
+export const useBrokers = () =>
+  useQuery({ queryKey: ["brokers"], queryFn: ({ signal }) => getJson<BrokerOut[]>("/brokers", {}, signal), staleTime: 15_000 });
+
+const refreshBrokers = (client: ReturnType<typeof useQueryClient>) => client.invalidateQueries({ queryKey: ["brokers"] });
+
+export function useConnectBroker() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => postJson<BrokerAuthoriseOut>(`/brokers/${encodeURIComponent(code)}/connect`, {}), // no key or secret: the server holds the app's own
+    onSettled: () => refreshBrokers(client),
+  });
+}
+
+export function usePasteBrokerToken() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, access_token }: { code: string; access_token: string }) => postJson<BrokerOut>(`/brokers/${encodeURIComponent(code)}/token`, { access_token }),
+    onSettled: () => refreshBrokers(client),
+  });
+}
+
+/** A sync is an import: the ledger changes, so everything derived from it is refetched. */
+export function useSyncBroker() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => postJson<BrokerSyncOut>(`/brokers/${encodeURIComponent(code)}/sync`, {}),
+    onSettled: () => Promise.all(["brokers", "analysis", "portfolio", "trades", "imports", "overview", "sources"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
+  });
+}
+
+export function useDisconnectBroker() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (code: string) => sendJson<void>("DELETE", `/brokers/${encodeURIComponent(code)}`), onSettled: () => refreshBrokers(client) });
 }
 
 export const ASK_TIMEOUT_MS = 60_000;

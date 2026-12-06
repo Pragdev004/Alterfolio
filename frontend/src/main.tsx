@@ -8,6 +8,8 @@ import "./styles/sidebar.css";
 import "./styles/guide.css";
 import "./styles/atelier.css";
 import "./styles/bands.css";
+import "./styles/landing.css";
+import "./styles/auth.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";

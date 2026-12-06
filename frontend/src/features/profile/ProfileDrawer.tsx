@@ -1,8 +1,11 @@
 import { LockKey, X } from "@phosphor-icons/react";
+import { useMutationState } from "@tanstack/react-query";
 import { useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { benchmarkDisplay } from "../../app/TrustPills";
 import { displayName, initialsOf, LANDINGS, resetProfile, setProfile, useProfile, type Landing, type ThemePref } from "../../app/profile";
+import { useLogout, useMe } from "../../shared/api/auth";
 import { useCharges, useFundamentalsAudit, useSources } from "../../shared/api/queries";
 import { Pill } from "../../shared/ui/bento";
 import { slideOut, useExit, type Leave } from "../../shared/ui/exitMotion";
@@ -21,6 +24,13 @@ export function ProfileDrawer({ onClose }: { onClose: () => void }) {
   const charges = useCharges();
   const audit = useFundamentalsAudit();
   const sources = useSources();
+  const me = useMe();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const account = me.data?.account ?? null;
+  const last = useMutationState({ filters: { mutationKey: ["auth", "profile"] }, select: (m) => m.state.status }).at(-1);
+  const saveStatus = last === "pending" ? "Saving to your account…" : last === "success" ? "Saved to your account." : last === "error" ? "Could not save to your account. Your change is kept in this browser." : "";
+  const signOut = () => logout.mutate(undefined, { onSuccess: () => { resetProfile(); navigate("/", { replace: true }); } });
   const gsec = benchmarkDisplay(audit.data);
   const masked = [...new Set((sources.data ?? []).flatMap((s) => (s.pan_masked ? [s.pan_masked] : [])))];
   return (
@@ -34,6 +44,13 @@ export function ProfileDrawer({ onClose }: { onClose: () => void }) {
         <span className="avatar big" aria-hidden="true">{initialsOf(p)}</span>
         <div><p className="profile-name">{displayName(p)}</p><p className="bento-note">{p.label.trim() || "Individual investor, NSE and BSE"}</p></div>
       </div>
+
+      <p className="bento-note account-row">
+        {account ? <>Signed in as <strong>{account.masked_identifier}</strong>. <button type="button" className="btn-link" onClick={signOut}>Sign out</button></>
+          : <>Using Alterfolio on this device only. <Link to="/login" className="btn-link">Sign in with a code</Link></>}
+      </p>
+      {logout.isError && <p role="alert" className="auth-problem">Could not sign out. Check the connection and try again.</p>}
+      {account && <p className="bento-note" role="status">{saveStatus}</p>}
 
       <form className="profile-form" onSubmit={(e) => e.preventDefault()} aria-label="Preferences">
         <div className="field"><label htmlFor="pf-name">Display name</label>
@@ -69,7 +86,7 @@ export function ProfileDrawer({ onClose }: { onClose: () => void }) {
           <div><dt>CAS password</dt><dd>Used once to open a statement. Never stored or logged.</dd></div>
         </dl>
       </section>
-      <p className="bento-note">Preferences live in this browser only. Nothing on this panel is sent to the server.</p>
+      <p className="bento-note">{account ? "Preferences are saved to your account on this server and kept in this browser." : "Preferences live in this browser only. Nothing on this panel is sent to the server."}</p>
     </aside>
   );
 }

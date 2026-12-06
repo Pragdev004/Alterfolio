@@ -1,6 +1,5 @@
-import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router-dom";
 
-import { getProfile } from "./profile";
 
 import { TripDetailScreen } from "../features/trips/TripDetailScreen";
 import { TripListScreen } from "../features/trips/TripListScreen";
@@ -10,19 +9,17 @@ import { HoldingsScreen } from "../features/holdings/HoldingsScreen";
 import { OverviewScreen } from "../features/overview/OverviewScreen";
 import { SourcesScreen } from "../features/sources/SourcesScreen";
 import { UploadScreen } from "../features/upload/UploadScreen";
+import { LoginScreen } from "../features/auth/LoginScreen";
+import { Home } from "../features/landing/Home";
 import { AppShell } from "./AppShell";
 import { NotFound } from "./Placeholders";
 
-/** The app opens on the view chosen in the profile panel (Overview unless changed). */
-function Landing() {
-  return <Navigate to={getProfile().landing} replace />;
-}
-
 export const routes: RouteObject[] = [
+  { index: true, element: <Home /> }, // landing for a visitor, the chosen view for a signed-in user (Feature 034)
+  { path: "login", element: <LoginScreen /> },
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Landing /> },
       { path: "overview", element: <OverviewScreen /> },
       { path: "sources", element: <SourcesScreen /> },
       { path: "trips", element: <TripListScreen /> },

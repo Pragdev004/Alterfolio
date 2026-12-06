@@ -7,6 +7,7 @@ export class ApiError extends Error {
     readonly status: number | null,
     readonly code: string | null,
     message: string,
+    readonly retryAfter: number | null = null, // whole seconds, only on a 429 from the sign-in routes
   ) {
     super(message);
     this.name = "ApiError";

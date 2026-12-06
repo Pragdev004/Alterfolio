@@ -1,0 +1,72 @@
+/* The public landing page (Feature 034). Colours, radii, spacing and the display serif are the tokens in tokens.css; nothing is fetched:
+   the serif is the system stack in --font-display. Motion is a short rise on load, switched off for reduced motion. */
+@layer bento {
+
+  .pub { min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); }
+  .pub-header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-4) clamp(16px, 4vw, 48px); }
+  .pub-brand { font-family: var(--font-display); font-size: var(--t-xl); font-weight: 600; letter-spacing: -0.01em; color: var(--brand); text-decoration: none; }
+  .pub-actions { display: flex; align-items: center; gap: var(--s-3); }
+  .pub-link { color: var(--ink); font-weight: 600; font-size: var(--t-sm); text-decoration: none; padding: var(--s-2) var(--s-3); border-radius: var(--r-pill); }
+  .pub-link:hover { background: var(--hover); }
+  .pub-main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) var(--s-8); outline: none; }
+  .pub-footer { padding: var(--s-5) clamp(16px, 4vw, 48px) var(--s-6); color: var(--ink-3); font-size: var(--t-sm); text-align: center; }
+  .pub-footer p { margin: 0; }
+
+  /* hero */
+  .land-hero {
+    margin-top: var(--s-4); padding: clamp(28px, 6vw, 80px) clamp(20px, 5vw, 64px); border-radius: 32px;
+    background: radial-gradient(60% 80% at 85% 0%, var(--glow-a), transparent 70%), var(--band-hero); box-shadow: var(--band-shadow);
+  }
+  .land-hero h1 {
+    font-family: var(--font-display); font-weight: 600; font-size: clamp(2.25rem, 1.2rem + 4.6vw, 4.25rem); line-height: 1.04;
+    letter-spacing: -0.022em; margin: 0 0 var(--s-4); max-width: 16ch; text-wrap: balance; color: var(--brand);
+  }
+  .land-lede { max-width: 58ch; margin: 0 0 var(--s-5); font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem); line-height: 1.55; color: var(--ink-2); }
+  .land-aside { margin: var(--s-4) 0 var(--s-5); color: var(--ink-2); font-size: var(--t-sm); max-width: 60ch; }
+  .land-facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); list-style: none; margin: 0; padding: 0; }
+  .land-facts li { padding: 6px 14px; border: 1px solid var(--card-border); border-radius: var(--r-pill); background: var(--card); color: var(--ink-2); font-size: var(--t-sm); }
+
+  /* sections and cards */
+  .land-section { margin-top: clamp(40px, 7vw, 88px); }
+  .land-section h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem); letter-spacing: -0.015em; margin: 0 0 var(--s-3); text-wrap: balance; }
+  .land-sub { margin: 0 0 var(--s-5); color: var(--ink-2); max-width: 60ch; }
+  .land-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-4); }
+  .land-card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--r-card); padding: var(--s-5); box-shadow: var(--shadow-card); }
+  .land-card h3 { margin: 0 0 var(--s-2); font-size: var(--t-lg); }
+  .land-card p { margin: 0; color: var(--ink-2); line-height: 1.55; }
+  .land-card-wide { grid-column: 1 / -1; }
+  @media (min-width: 900px) { .land-card-wide { grid-column: span 2; } }
+
+  /* the sample */
+  .land-preview { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--r-card); padding: var(--s-5); box-shadow: var(--shadow-card); max-width: 760px; }
+  .land-preview-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+  .land-preview-body { min-height: 190px; display: flex; flex-direction: column; gap: var(--s-3); }
+  .land-switch { margin: 0; }
+  .land-rows { gap: var(--s-2); }
+  .land-rows > div { display: flex; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-2); border-bottom: 1px solid var(--rule); }
+  .land-rows dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .land-total { font-weight: 700; font-size: var(--t-md); }
+  .land-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+  .land-findings li { display: flex; flex-direction: column; gap: 2px; }
+  .land-reading { margin: 0; line-height: 1.6; max-width: 60ch; }
+  .land-caption { margin: var(--s-4) 0 0; }
+
+  /* privacy and the closing call */
+  .land-privacy ul { margin: 0; padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); color: var(--ink-2); max-width: 64ch; line-height: 1.55; }
+  .land-final { padding: clamp(24px, 5vw, 56px); border-radius: 32px; background: var(--soft); text-align: left; }
+
+  /* one short rise on load; nothing moves when reduced motion is on (the profile switch or the operating system) */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduce"]) .land-reveal { animation: land-rise 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+    @keyframes land-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  }
+  :root[data-motion="reduce"] .land-reveal { animation: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .land-card:hover { border-color: var(--rule-ink); }
+  }
+  @media (max-width: 560px) {
+    .land-hero { border-radius: 24px; }
+    .land-final { border-radius: 24px; }
+    .land-preview { padding: var(--s-4); }
+  }
+}
